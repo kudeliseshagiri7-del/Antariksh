@@ -474,7 +474,7 @@ const qa=[
 ['చంద్రగ్రహణం ఎలా వస్తుంది?','పౌర్ణమి సమయంలో సూర్యుడికీ చంద్రుడికీ మధ్య భూమి ఉంటుంది. చంద్రుడు భూమి నీడలోకి వెళ్లినప్పుడు చంద్రగ్రహణం ఏర్పడుతుంది.',1],
 ['ప్రతి నెలా గ్రహణం ఎందుకు రాదు?','భూమి సూర్యుని చుట్టూ తిరిగే కక్ష్య తలంతో పోలిస్తే చంద్రుడి కక్ష్య సుమారు 5° వంగి ఉంటుంది. అందుకే సాధారణంగా చంద్రుడు నీడకు పైన లేదా కిందుగా వెళ్తాడు. రెండు కక్ష్య తలాలు కలిసే బిందువుల దగ్గర అమావాస్య లేదా పౌర్ణమి వస్తే గ్రహణం ఏర్పడవచ్చు.',0],
 ['చంద్రుడు ఎర్రగా ఎందుకు కనిపిస్తాడు?','భూమి వాతావరణం నీలి కాంతిని ఎక్కువగా వెదజల్లుతుంది. వాతావరణంలో వంగి నీడలోకి చేరే ఎరుపు, నారింజ కాంతి చంద్రుడిపై పడుతుంది. అందుకే సంపూర్ణ చంద్రగ్రహణంలో చంద్రుడు రాగి రంగులో కనిపించవచ్చు.',1],
-['Umbra, Penumbra అంటే ఏమిటి?','సూర్యుడి ప్రత్యక్ష కాంతి పూర్తిగా ఆగిపోయే గాఢమైన నీడను అంబ్రా అంటారు. కాంతిలో కొంత మాత్రమే ఆగిపోయే పలుచని నీడ పెనంబ్రా. చిత్రంలో మధ్యలో ముదురు నీడ, చుట్టూ లేత నీడను గమనించు.',1],
+['Umbra, Penumbra అంటే ఏమిటి?','సూర్యుడి ప్రత్యక్ష కాంతి పూర్తిగా ఆగిపోయే గాఢమైన నీడను అంబ్రా అంటారు. కాంతిలో కొంత మాత్రమే ఆగిపోయే పలుచని నీడ పెనంబ్రా. Flight దృశ్యంలో ముదురు నీడ, చుట్టూ లేత నీడను గమనించు.',1],
 ['వలయాకార గ్రహణం అంటే ఏమిటి?','చంద్రుడు భూమికి దూరంగా ఉన్నప్పుడు ఆకాశంలో సూర్యుడి కంటే చిన్నగా కనిపించవచ్చు. మధ్యలో కచ్చితంగా అడ్డుపడినా చుట్టూ ప్రకాశించే వలయం మిగులుతుంది. దీన్ని చూసేటప్పుడు కళ్లకు రక్షణ తప్పనిసరి.',0],
 ['సూర్యగ్రహణం సురక్షితంగా ఎలా చూడాలి?','సూర్యుడి ప్రకాశించే భాగం కొంచెం కనిపించినా రక్షణ లేకుండా నేరుగా చూడకూడదు. ISO 12312-2 ప్రమాణానికి అనుగుణమైన, దెబ్బతినని గ్రహణ కళ్లద్దాలు వాడాలి. సాధారణ సన్‌గ్లాసులు సరిపోవు. గ్రహణ కళ్లద్దాలు పెట్టుకుని కూడా కెమెరా, బైనాక్యులర్లు లేదా టెలిస్కోప్ ద్వారా చూడకూడదు. పాఠశాలలో ఉపాధ్యాయుడితో పిన్‌హోల్ ప్రొజెక్షన్ వాడండి. రంధ్రం గుండా సూర్యుడిని చూడకండి.',0],
 ['చంద్రగ్రహణం కంటితో చూడవచ్చా?','అవును. చంద్రగ్రహణాన్ని ప్రత్యేక గ్రహణ కళ్లద్దాలు లేకుండానే చూడవచ్చు. ఆ సమయంలో చంద్రుడు హోరైజన్ పైన కనిపించే ప్రాంతాల్లో వీక్షించవచ్చు.',1],
@@ -510,7 +510,146 @@ skin.textContent+=`
 const tab=document.createElement('button');tab.textContent='Eclipses';tab.id='eTab'
 function insertTab(){if(!tab.isConnected)$('nav').append(tab)}
 insertTab();new MutationObserver(insertTab).observe($('nav'),{childList:true})
-const model=new T.Scene(),camera=new T.OrthographicCamera(-10,10,6,-6,.01,100)
+const model=new T.Scene(),camera=new T.PerspectiveCamera(40,1,.02,350)
+const vec=(...a)=>new T.Vector3(...a)
+const V=vec(),origin=vec(),sunPos=vec(-24,0,0)
+const milky=new T.Mesh(new T.SphereGeometry(180,80,48),new T.ShaderMaterial({
+ side:T.BackSide,depthWrite:false,uniforms:{skyImg:{value:pano?.uniforms.sky.value||null}},
+ vertexShader:'varying vec2 st;void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec2 st;uniform sampler2D skyImg;void main(){vec3 col=texture2D(skyImg,st).rgb;gl_FragColor=vec4(col*.43+vec3(.001,.005,.017),1.);}'
+}))
+milky.rotation.z=.44;milky.renderOrder=-5;model.add(milky)
+function globe(radius){const m=new T.Mesh(new T.SphereGeometry(radius,112,80),new T.MeshBasicMaterial());model.add(m);return m}
+const star=globe(3),earth=globe(1.8),moon=globe(.61)
+star.position.copy(sunPos);solarModel(star,3)
+const corona=star.children[0].material
+corona.uniforms.totality={value:0}
+corona.fragmentShader='uniform float totality;'+corona.fragmentShader.replace('gl_FragColor=vec4(col,1.-smoothstep',`
+float theta=atan(u.y,u.x);
+float stream=.74+.18*sin(13.*theta+f)+.11*cos(27.*theta+strand)+.07*sin(88.*theta);
+float fade=exp(-max(0.,h-.20)*(4.6+1.3*sin(3.*theta)));
+col=mix(col,vec3(.86,.94,1.)*stream*fade,totality);
+gl_FragColor=vec4(col,1.-smoothstep`)
+const posShader=`varying vec3 world;varying vec2 st;
+void main(){st=uv;world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`
+const shade=`varying vec2 st;varying vec3 world;uniform vec3 centre,blocker;uniform float radius;
+float eclipse(vec3 light){
+ vec3 diff=blocker-world;float l=length(diff);
+ if(dot(diff,light)<0.)return 1.;
+ float b=asin(min(.999,radius/l)),a=asin(3./length(vec3(-24.,0.,0.)-world));
+ float d=acos(clamp(dot(diff/l,light),-1.,1.));
+ if(d>=a+b)return 1.;
+ if(d<=abs(b-a))return max(0.,1.-b*b/(a*a));
+ float k=clamp((d*d+a*a-b*b)/(2.*d*a),-1.,1.);
+ float j=clamp((d*d+b*b-a*a)/(2.*d*b),-1.,1.);
+ float area=a*a*acos(k)+b*b*acos(j)-d*a*sqrt(max(0.,1.-k*k));
+ return clamp(1.-area/(3.141593*a*a),0.,1.);
+}`
+function planetSurface(mesh,map,other,radius,bodyCode){
+ mesh.material.dispose()
+ mesh.material=new T.ShaderMaterial({uniforms:{centre:{value:mesh.position},blocker:{value:other.position},radius:{value:radius},diffuseMap:{value:map},night:{value:nightLights},clouds:{value:vapor},progress:{value:0}},
+ vertexShader:posShader,fragmentShader:shade+`
+ uniform sampler2D diffuseMap,night,clouds;uniform float progress;
+ void main(){
+ vec3 n=normalize(world-centre),sun=normalize(vec3(-24.,0.,0.)-world),view=normalize(cameraPosition-world);
+ float d=dot(n,sun),lit=max(0.,d),limb=1.-max(0.,dot(view,n)),vis=eclipse(sun);
+ vec3 base=pow(texture2D(diffuseMap,st).rgb,vec3(.45455));
+ `+bodyCode+'}'})
+}
+planetSurface(earth,tex[3],moon,.61,`
+ float c=texture2D(clouds,st-vec2(progress*.022,0.)).r;
+ float sea=smoothstep(.025,.19,base.b-base.r);
+ vec3 ground=mix(base,vec3(.99),smoothstep(.03,.92,c));
+ ground+=sea*vec3(.55,.55,.45)*pow(max(0.,dot(n,normalize(sun+view))),82.);
+ float day=smoothstep(-.12,.14,d);
+ vec3 cities=texture2D(night,st).rgb*vec3(2.45,1.62,1.)*(1.-.65*c);
+ vec3 col=mix(cities+base*.07,ground*(.23+.86*sqrt(lit))*(.035+.965*vis),day);
+ col+=vec3(.12,.42,.94)*pow(limb,3.)*(.13+.87*day*vis);
+ gl_FragColor=vec4(col,1.);
+`)
+planetSurface(moon,tex[9],earth,1.8,`
+ float contact=length(cross(normalize(world-vec3(-24.,0.,0.)),world));
+ vec3 red=mix(vec3(.76,.225,.095),vec3(1.38,.62,.29),smoothstep(.0,1.62,contact));
+ vec3 light=mix(red*(1.-smoothstep(1.45,2.48,contact)),vec3(1.28),pow(vis,.67));
+ vec3 col=base*(.045+sqrt(lit)*light);
+ gl_FragColor=vec4(col,1.);
+`)
+const haze=globe(1.88)
+haze.material=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:posShader,fragmentShader:`varying vec3 world;
+void main(){vec3 n=normalize(world);float v=max(0.,dot(n,normalize(cameraPosition-world)));
+float a=pow(clamp(v/.29,0.,1.),4.)*(1.-smoothstep(.285,.304,v));
+gl_FragColor=vec4(.18,.54,1.,a*(.13+.78*smoothstep(-.38,.38,-n.x)));}`})
+let viewMode='flight',yaw=0,pitch=0,zoomFactor=1,dragStart=null
+const buttons=document.createElement('div');buttons.id='eViews'
+buttons.innerHTML=['Flight','Orbit','Earth view','Alignment'].map((s,i)=>'<button data-view="'+['flight','orbit','observer','system'][i]+'">'+s+'</button>').join('')+'<button id="enotes">Notes</button>'
+q('#eSpace').append(buttons)
+skin.textContent+=`
+#eEye,#eNames{display:none}
+#eSpace{background:#01040b}
+#eViews{position:absolute;bottom:10px;left:0;width:100%;display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+#eViews button{font-size:12px;padding:8px 11px;background:#071123dd;border-color:#35506a}
+#eViews .on{background:#8defdf;color:#041622}
+#eHint{max-width:97%;background:#031022ab;padding:6px;border-radius:5px;pointer-events:none}
+#eLab.fullView #eLayout{display:block}#eLab.fullView #eSpace{height:100%;width:100%}#eLab.fullView #eText{display:none}
+@media(max-width:540px){#eViews button{padding:7px 6px;font-size:11px}#eViews{gap:3px}#eHint{top:2px;left:3px;font-size:10px}}
+`
+function selectView(mode){
+ viewMode=mode;zoomFactor=1;yaw=pitch=0
+ buttons.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('on',mode===el.dataset.view))
+}
+buttons.onclick=e=>{
+ if(e.target.dataset.view)selectView(e.target.dataset.view)
+ if(e.target.id==='enotes'){root.classList.toggle('fullView');e.target.textContent=root.classList.contains('fullView')?'Notes':'Hide notes'}
+}
+space.style.touchAction='none'
+space.onpointerdown=e=>{if(viewMode==='observer')return;space.setPointerCapture(e.pointerId);dragStart=e}
+space.onpointermove=e=>{
+ if(!dragStart)return
+ yaw-=(e.clientX-dragStart.clientX)*.008
+ pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-dragStart.clientY)*.007))
+ dragStart=e
+}
+space.onpointerup=space.onpointercancel=()=>dragStart=null
+space.onwheel=e=>{e.preventDefault();zoomFactor=Math.min(3.2,Math.max(.55,zoomFactor*Math.exp(-e.deltaY*.001)))}
+function place(w,h){
+ const aspect=w/h,track=time-.5
+ const aim=vec(),offset=vec()
+ let fov=40
+ if(viewMode==='observer'){
+  camera.position.set(lunar?1.81:-1.81,0,0)
+  aim.copy(lunar?moon.position:sunPos)
+  fov=lunar?35:41
+ }else{
+  if(viewMode==='system'){
+   aim.x=-10;offset.set(-3,7,26)
+   offset.multiplyScalar(Math.max(1,1.91/aspect))
+  }else if(viewMode==='orbit'){
+   aim.x=lunar?2.7:-2.7;offset.set(-3.3,3.3,10.8);offset.multiplyScalar(Math.max(1,1.3/aspect))
+  }else if(lunar){
+   aim.copy(moon.position);offset.set(-3.4,1.05+track,2.7+track*2.7);offset.multiplyScalar(Math.max(1,1/aspect))
+   fov=28+track*track*72
+  }else{
+   aim.set(-2.28,0,0);offset.set(-8.1+Math.sin(track*3)*1.1,2.35,5.85+track*3.9);offset.multiplyScalar(Math.max(1,1.36/aspect))
+   fov=39+track*track*43
+  }
+  const a=Math.atan2(offset.x,offset.z)+yaw,b=T.MathUtils.clamp(Math.asin(offset.y/offset.length())+pitch,-1.51,1.51)
+  camera.position.setFromSphericalCoords(offset.length(),Math.PI/2-b,a).add(aim)
+  for(const obj of [earth,moon,star]){
+   const r0=obj.geometry.parameters.radius*1.08
+   if(camera.position.distanceTo(obj.position)<r0)camera.position.sub(obj.position).normalize().multiplyScalar(r0).add(obj.position)
+  }
+ }
+ camera.lookAt(aim);camera.fov=fov;camera.aspect=aspect;camera.zoom=zoomFactor;camera.updateProjectionMatrix()
+ milky.position.copy(camera.position)
+}
+let lunar=false,time=0,playing=false,lastStage=-1,raf=0,stamp=0
+const plain=document.createElement('canvas'),use2=r.basic
+const phases=[
+[['అమావాస్య','చంద్రుడు భూమికీ సూర్యుడికీ మధ్య ప్రయాణిస్తున్నాడు. భూమిపై ఎంచుకున్న స్థానం నుంచి ఇంకా సూర్యబింబం పూర్తిగా కనిపిస్తుంది.'],['పాక్షిక దశ','చంద్రుడి అంచు సూర్యుడిని కప్పడం మొదలుపెడుతుంది. Earth view ఎంచుకుని సూర్యుడు నెలవంకలా మారడం గమనించు.'],['సంపూర్ణ దశ','చంద్రుని గాఢమైన నీడలోని పరిశీలకుడికి సూర్యబింబం మొత్తం కప్పబడుతుంది. చుట్టూ కరోనా కనిపిస్తుంది. ఈ దశ భూమిపై సన్నని మార్గంలో మాత్రమే కనిపిస్తుంది.'],['పాక్షిక దశ తిరిగి','చంద్రుడు ముందుకు కదలడంతో సూర్యకాంతి మరొక అంచు నుంచి కనిపిస్తుంది.'],['గ్రహణం ముగింపు','రెండు బింబాలు విడిపోయాయి. పరిశీలకుడికి సూర్యుడు మళ్లీ పూర్తిగా కనిపిస్తాడు.']],
+[['పౌర్ణమి','భూమి సూర్యుడికీ చంద్రుడికీ మధ్య ఉంది. చంద్రుడు భూమి నీడను సమీపిస్తున్నాడు.'],['ఉపఛాయా దశ','చంద్రుడు భూమి లేత నీడలో ఉన్నప్పుడు కొద్దిగా వెలుతురు తగ్గుతుంది.'],['పాక్షిక దశ','చంద్రుడిలో కొంత భాగం భూమి గాఢమైన నీడలోకి ప్రవేశిస్తుంది. నీడ అంచు వంపుగా కనిపిస్తుంది.'],['సంపూర్ణ దశ','చంద్రుడు పూర్తిగా భూమి గాఢమైన నీడలో ఉన్నాడు. వాతావరణం గుండా వంగి వచ్చిన సూర్యకాంతి వల్ల రాగి రంగులో కనిపించవచ్చు.'],['పాక్షిక దశ తిరిగి','గాఢమైన నీడ నుంచి చంద్రుడు క్రమంగా బయటకు వస్తున్నాడు.'],['ఉపఛాయా దశ తిరిగి','గాఢమైన నీడ దాటాడు. ఇంకా కొద్దిగా లేత నీడలో ఉన్నాడు.'],['గ్రహణం ముగింపు','భూమి నీడ దాటిన చంద్రుడు మళ్లీ పూర్ణ బింబంలా కనిపిస్తాడు.']]]
+const stops=()=>lunar?[0,.19,.34,.5,.66,.81,1]:[0,.3,.5,.7,1]
+
+const flat=use2?(()=>{const model=new T.Scene(),camera=new T.OrthographicCamera(-10,10,6,-6,.01,100)
 camera.position.z=30
 const spheres=[0,3,9].map(i=>{
  const mesh=new T.Mesh(new T.SphereGeometry(1,64,40),new T.ShaderMaterial({uniforms:{imageMap:{value:tex[i]},kind:{value:i},block:{value:new T.Vector3()},src:{value:new T.Vector3()},sr:{value:1.85},target:{value:0}},vertexShader:`varying vec3 pt,n;varying vec2 st;void main(){st=uv;pt=(modelMatrix*vec4(position,1.)).xyz;n=normalMatrix*normal;gl_Position=projectionMatrix*viewMatrix*vec4(pt,1.);}`,fragmentShader:`uniform sampler2D imageMap;uniform vec3 block,src;uniform float sr,target,kind;varying vec3 pt,n;varying vec2 st;void main(){
@@ -523,13 +662,7 @@ const spheres=[0,3,9].map(i=>{
  model.add(mesh);mesh.rotation.y=-2.9;return mesh
 })
 const cones=[0,1].map(k=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(12),3));g.setIndex([0,1,2,2,1,3]);const mesh=new T.Mesh(g,new T.MeshBasicMaterial({color:k?0x46364d:0x93b6ec,side:T.DoubleSide,transparent:true,opacity:k?.7:.19,depthWrite:false}));mesh.position.z=-2.2;mesh.frustumCulled=false;model.add(mesh);return mesh})
-let lunar=false,time=0,playing=false,lastStage=-1,raf=0,stamp=0
-const plain=document.createElement('canvas'),use2=r.basic
-const phases=[
-[['అమావాస్య','చంద్రుడు భూమికీ సూర్యుడికీ మధ్య ప్రయాణిస్తున్నాడు. భూమిపై ఎంచుకున్న స్థానం నుంచి ఇంకా సూర్యబింబం పూర్తిగా కనిపిస్తుంది.'],['పాక్షిక దశ','చంద్రుడి అంచు సూర్యుడిని కప్పడం మొదలుపెడుతుంది. కుడిపైన సూర్యుడు నెలవంకలా మారడం గమనించు.'],['సంపూర్ణ దశ','చంద్రుని గాఢమైన నీడలోని పరిశీలకుడికి సూర్యబింబం మొత్తం కప్పబడుతుంది. చుట్టూ కరోనా కనిపిస్తుంది. ఈ దశ భూమిపై సన్నని మార్గంలో మాత్రమే కనిపిస్తుంది.'],['పాక్షిక దశ తిరిగి','చంద్రుడు ముందుకు కదలడంతో సూర్యకాంతి మరొక అంచు నుంచి కనిపిస్తుంది.'],['గ్రహణం ముగింపు','రెండు బింబాలు విడిపోయాయి. పరిశీలకుడికి సూర్యుడు మళ్లీ పూర్తిగా కనిపిస్తాడు.']],
-[['పౌర్ణమి','భూమి సూర్యుడికీ చంద్రుడికీ మధ్య ఉంది. చంద్రుడు భూమి నీడను సమీపిస్తున్నాడు.'],['ఉపఛాయా దశ','చంద్రుడు భూమి లేత నీడలో ఉన్నప్పుడు కొద్దిగా వెలుతురు తగ్గుతుంది.'],['పాక్షిక దశ','చంద్రుడిలో కొంత భాగం భూమి గాఢమైన నీడలోకి ప్రవేశిస్తుంది. నీడ అంచు వంపుగా కనిపిస్తుంది.'],['సంపూర్ణ దశ','చంద్రుడు పూర్తిగా భూమి గాఢమైన నీడలో ఉన్నాడు. వాతావరణం గుండా వంగి వచ్చిన సూర్యకాంతి వల్ల రాగి రంగులో కనిపించవచ్చు.'],['పాక్షిక దశ తిరిగి','గాఢమైన నీడ నుంచి చంద్రుడు క్రమంగా బయటకు వస్తున్నాడు.'],['ఉపఛాయా దశ తిరిగి','గాఢమైన నీడ దాటాడు. ఇంకా కొద్దిగా లేత నీడలో ఉన్నాడు.'],['గ్రహణం ముగింపు','భూమి నీడ దాటిన చంద్రుడు మళ్లీ పూర్ణ బింబంలా కనిపిస్తాడు.']]]
-const stops=()=>lunar?[0,.19,.41,.5,.59,.81,1]:[0,.3,.5,.7,1]
-function draw(){
+function drawFlat(){
  const w=space.clientWidth,h=space.clientHeight;if(!h||!w)return
  const scale=Math.min(w/20,h/10),x=(time-.5)*2,dy=lunar?x*4.35:Math.sign(x)*(.74*Math.abs(x)+2.71*x*x*x)
  const radii=[1.85,1.23,lunar?.42:.32],xx=[-7.3,lunar?1.15:6.85,lunar?6.85:3.65],yy=[0,0,dy]
@@ -572,10 +705,36 @@ function draw(){
  }
  ctx.restore()
 }
+return drawFlat})():null
+function draw(){
+ if(use2){flat();return}
+ const w=space.clientWidth,h=space.clientHeight
+ if(!w||!h)return
+ if(r.domElement.clientWidth!==w||r.domElement.clientHeight!==h)r.setSize(w,h)
+ const x=2*time-1
+ const angle=lunar?.86*x:.24*x+.46*x*x*x
+ moon.position.set((lunar?1:-1)*5.5*Math.cos(angle),.36*Math.sin(angle),5.488*Math.sin(angle))
+ moon.rotation.y=1.8+(lunar?-angle:angle)
+ earth.rotation.y=-1.35+time*.81;earth.rotation.z=-.31
+ earth.material.uniforms.progress.value=time
+ star.rotation.y=time*.35
+ place(w,h)
+ const sep=Math.abs(Math.atan2(5.5*Math.sin(angle),5.5*Math.cos(angle)-1.81))
+ const mr=Math.asin(.61/Math.sqrt(5.5**2+1.81**2-2*5.5*1.81*Math.cos(angle))),sr=Math.asin(3/22.19)
+ const d=Math.abs(5.5*Math.sin(angle)),dist=moon.position.x
+ const pen=1.8+dist*.2,umb=1.8-dist*.05
+ const n=lunar?(d>pen+.61?0:d>umb+.61?1:d>umb-.61?2:3):(sep>mr+sr?0:sep>mr-sr?1:2)
+ star.children[0].material.uniforms.totality.value=(!lunar&&viewMode==="observer")?1-T.MathUtils.smoothstep(sep,.03,.105):0
+ const stages=phases[+lunar],idx=x>0?stages.length-1-n:n
+ if(lastStage!==idx){lastStage=idx;q('#eNumber').textContent=(lunar?'చంద్రగ్రహణం':'సూర్యగ్రహణం')+' · '+(idx+1)+' / '+stages.length;q('#eTitle').textContent=stages[idx][0];q('#eDesc').textContent=stages[idx][1]}
+ q('#eHint').textContent=stages[idx][0]+' · '+(viewMode==='observer'?'Earth view':'Drag to orbit')+' · Not to scale'
+ slide.value=Math.round(time*1000)
+ r.render(model,camera)
+}
 function play(v){playing=v;q('#ePlay').textContent=v?'Ⅱ Pause':'▶ Play'}
 function tick(now){
  if(root.hidden)return
- if(playing){time=Math.min(1,time+Math.min(100,now-stamp)/24000);if(time===1)play(false)}
+ if(playing){astroTime.value+=Math.min(100,now-stamp)/1000;time=Math.min(1,time+Math.min(100,now-stamp)/32000);if(time===1)play(false)}
  stamp=now;draw();raf=requestAnimationFrame(tick)
 }
 function seek(v){play(false);time=v;draw()}
@@ -585,10 +744,15 @@ function step(dir){
 const backCanvas=r.domElement,anchor=document.createComment('sky')
 function openLab(which){
  lunar=!!which
+ buttons.hidden=use2;buttons.style.display=use2?'none':'flex'
+ root.classList.toggle('fullView',!use2)
+ q('#enotes').textContent='Notes'
+ selectView('flight')
+ if(use2)q('#eHint').textContent='2D fallback · WebGL unavailable' 
  if(root.hidden){root.hidden=false;window.inLesson=true;backCanvas.before(anchor);space.append(use2?plain:backCanvas);stamp=performance.now();raf=requestAnimationFrame(tick)}
  q('#esun').classList.toggle('on',!lunar);q('#emoon').classList.toggle('on',lunar)
  q('#eNames').innerHTML='<span>Sun</span><span>Earth</span><span>Moon</span>'
- q('#eNotes').innerHTML='<p>'+(lunar?'Sun → Earth → Moon · పౌర్ణమి':'Sun → Moon → Earth · అమావాస్య')+'</p><p>'+(lunar?qa[7][1]:qa[6][1])+'</p>'+qa.map(([a,b])=>'<details><summary>'+a+'</summary>'+b+'</details>').join('')
+ q('#eNotes').innerHTML='<p>పరిమాణాలు, దూరాలు, వేగం వివరణ కోసం మార్చాం. భూమి నుంచి కనిపించే దశలను టైమ్‌లైన్ చూపిస్తుంది.</p><p>'+(lunar?'Sun → Earth → Moon · పౌర్ణమి':'Sun → Moon → Earth · అమావాస్య')+'</p><p>'+(lunar?qa[7][1]:qa[6][1])+'</p>'+qa.map(([a,b])=>'<details><summary>'+a+'</summary>'+b+'</details>').join('')
  q('#eText').scrollTop=0;lastStage=-1;time=0;play(true);draw()
 }
 function leave(){
