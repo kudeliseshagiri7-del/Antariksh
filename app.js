@@ -88,10 +88,10 @@ const baseSky=new T.Matrix4().makeRotationZ(-.38).multiply(new T.Matrix4().makeR
 const invSky=new T.Matrix4()
 function skyUpdate(){
  if(r.basic){
- box.style.background='linear-gradient(rgb(0 0 0 / '+(1-brightness.value/100)+'),rgb(0 0 0 / '+(1-brightness.value/100)+')),url('+skyPath+') '+(50+40*Math.sin(angle))+'% center / cover'
+ box.style.background='linear-gradient(rgb(0 0 0 / '+(1-brightness.value/100)+'),rgb(0 0 0 / '+(1-brightness.value/100)+')),url('+skyPath+') '+(50+40*Math.sin(angle+skySeconds*.028))+'% center / cover'
  return}
  invSky.makeRotationFromEuler(group.rotation).invert()
- pano.uniforms.rot.value.setFromMatrix4(invSky.premultiply(baseSky).multiply(new T.Matrix4().makeRotationX(.53)))
+ pano.uniforms.rot.value.setFromMatrix4(invSky.premultiply(baseSky).premultiply(driftMat.makeRotationY(-skySeconds*.027)).premultiply(rollMat.makeRotationX(.14*Math.sin(skySeconds*.047))).multiply(new T.Matrix4().makeRotationX(.53)))
  pano.uniforms.aspect.value=box.clientWidth/box.clientHeight
  pano.uniforms.power.value=brightness.value/100
 }
@@ -158,11 +158,81 @@ function shine(dt){
  pen.fillStyle='white';pen.beginPath();pen.arc(0,0,rad*.049,0,7);pen.fill();pen.restore()
 }
 
+// Animated sky. The camera drift and transient events illustrate accelerated time.
+const fx=document.createElement('canvas'), ink=fx.getContext('2d')
+fx.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
+box.insertBefore(fx,gleam)
+let skySeconds=0,skyRate=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1
+const drift=document.createElement('button')
+drift.style.cssText='display:block;font-size:12px;padding:4px 10px;margin:auto'
+skyUI.append(drift)
+function setDrift(rate){
+ skyRate=rate
+ drift.textContent=['Sky · Still','Sky · Drift','Sky · Fast'][rate]
+ drift.title='Change sky speed'
+}
+setDrift(skyRate)
+drift.onclick=()=>setDrift((skyRate+1)%3)
+const driftMat=new T.Matrix4(),rollMat=new T.Matrix4()
+function glow(x,y,size,c){
+ const g=ink.createRadialGradient(x,y,0,x,y,size)
+ for(let [p,a] of [[0,'ff'],[.08,'ee'],[.24,'70'],[.6,'18'],[1,'00']])g.addColorStop(p,c+a)
+ ink.fillStyle=g;ink.fillRect(x-size,y-size,size*2,size*2)
+}
+function tail(len,width,bend,color,opacity){
+ const g=ink.createLinearGradient(0,0,len,bend)
+ g.addColorStop(0,'#ffffff');g.addColorStop(.14,color+'cb');g.addColorStop(.55,color+'49');g.addColorStop(1,color+'00')
+ ink.fillStyle=g;ink.globalAlpha=opacity
+ ink.beginPath();ink.moveTo(0,0);ink.quadraticCurveTo(len*.5,-width*.19,len,bend-width)
+ ink.lineTo(len,bend+width);ink.quadraticCurveTo(len*.5,width*.19,0,0);ink.fill()
+}
+function eventsSky(){
+ const w=box.clientWidth,h=box.clientHeight,t=skySeconds
+ if(fx.width!==w||fx.height!==h){fx.width=w;fx.height=h}
+ ink.clearRect(0,0,w,h)
+ if(!skyRate||!Number(brightness.value))return
+ const light=Math.min(1,brightness.value/58)
+ ink.save();ink.globalCompositeOperation='lighter'
+ const pass=Math.floor((t+6)/34),p=((t+6)%34)/23
+ if(p<1){
+  let x=w*(-.12+1.24*p), y=h*(.34+.11*Math.sin(pass*2.1)-.17*p+.13*Math.sin(p*3.14+pass))
+  const a=light*Math.min(1,p*7,(1-p)*7)
+  const length=Math.min(w*.26,h*.47,330)
+  ink.save();ink.translate(x,y)
+  // A projected anti-solar direction for the ion tail, with a curved dust fan.
+  ink.rotate(Math.atan2(y-h*.5,x-w*.5))
+  for(let k=1;k<=6;k++){
+   tail(length,k*length*.007,0,'#65bcff',a*.17)
+   tail(length*.78,k*length*.016,length*.16,'#ffdfae',a*.115)
+  }
+  ink.globalAlpha=a;glow(0,0,length*.127,'#74e7dd');glow(0,0,length*.042,'#bffeff')
+  ink.fillStyle='#fff';ink.beginPath();ink.arc(0,0,2,0,7);ink.fill();ink.restore()
+ }
+ for(let j=0;j<3;j++){
+  const cycle=9.7+j*3.2,sec=t+1.1+j*4.3,epoch=Math.floor(sec/cycle),u=(sec%cycle)/1.38
+  if(u>1)continue
+  const seed=epoch*7.43+j*2.4
+  ink.save();ink.translate(w*(.5+.31*Math.sin(seed)+(.5-u)*.32),h*(.24+.2*Math.cos(seed*1.3)+u*.29))
+  ink.rotate(-Math.atan2(h*.29,w*.32))
+  const a=light*Math.sin(u*Math.PI)
+  tail(Math.min(155,w*.19)*a,1.5,0,'#a8ceff',a)
+  ink.globalAlpha=a;glow(0,0,7,'#c8e6ff');ink.restore()
+ }
+ ink.restore()
+ ink.save();ink.globalCompositeOperation='destination-out'
+ for(const obj of items){
+  if(!obj.m.visible)continue
+  const pt=obj.m.getWorldPosition(new T.Vector3()).project(cam)
+  ink.beginPath();ink.arc((1+pt.x)*w/2,(1-pt.y)*h/2,obj.size*cam.zoom*h/(2*cam.top),0,7);ink.fill()
+ }
+ ink.restore()
+}
+
 function show(i){
  if(i>=25)photographic=false
  gleam.hidden=photographic||!stellar(i)
 
-cur=i;skyUI.hidden=photographic;reset();photo.hidden=!photographic;if(i<25)img.src=photos[i];img.alt=data[i][0];items.forEach(x=>x.l.remove());items=[];group.traverse(x=>{x.geometry?.dispose();x.material?.dispose()});group.clear()
+fx.hidden=photographic;cur=i;skyUI.hidden=photographic;reset();photo.hidden=!photographic;if(i<25)img.src=photos[i];img.alt=data[i][0];items.forEach(x=>x.l.remove());items=[];group.traverse(x=>{x.geometry?.dispose();x.material?.dispose()});group.clear()
 let [name,title,fact,desc]=data[i],parent=moons.findIndex(m=>m.includes(i)),tab=(i===23||i===24)?2:i>=21?1:0,ids=tab===2?[23,24]:tab?starIDs:[0,1,2,3,4,5,6,7,8]
 $('nav').innerHTML=['Planets','Stars','Galaxies'].map((n,j)=>'<button class="'+(j===tab?'on':'')+'" onclick="show('+[3,21,23][j]+')">'+n+'</button>').join('')
 $('footer').innerHTML=ids.map(j=>btn(j)).join('')
@@ -170,7 +240,7 @@ $('footer .on')?.scrollIntoView({block:'nearest',inline:'center'})
 $('aside').innerHTML='<small>'+(!i?'SOLAR SYSTEM':parent>0?data[parent][0].toUpperCase()+' / MOON':tab===2?'GALAXY':tab?'STAR':'PLANET 0'+i+' / 08')+'</small><h1>'+name+'</h1><h2>'+title+'</h2><article>'+(i>0&&i<9?'సగటు వ్యాసం • పరిభ్రమణ కాలం<br>':parent>0?'సగటు వ్యాసం · ':'')+fact+'</article><p>'+desc+'</p>'+(parent>0?btn(parent,'← '+data[parent][0]):i>0&&i<9?'<small>సహజ ఉపగ్రహాలు · SELECTED</small><br>'+(moons[i].map(j=>btn(j)).join('')||'సహజ ఉపగ్రహాలు లేవు'):!i?'<p>గ్రహాల పేర్లపై క్లిక్ చేసి వాటి చంద్రులను చూడండి.</p>':'')+'<details><summary>Model notes & credits</summary>Illustrative orbits and spins. Selected moons only. Other moons reuse the lunar map as a visual placeholder. Stars and galaxies are artistic models. Light-year = కాంతి ఒక సంవత్సరంలో ప్రయాణించే దూరం.<br><a target="_blank" href="https://science.nasa.gov/">NASA Science</a> · <a href="https://www.solarsystemscope.com/textures/" target="_blank">Solar System Scope textures</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, mapped and shaded) · Three.js MIT · Earth clouds from Three.js examples · ESA/Hubble and ESO images CC BY 4.0</details>'
 let credit=['NASA / ESA Hubble · H. Bond & M. Barstow','ESA / Hubble & NASA · D. Froelich','ESO / VVV Consortium · I. Toledo, M. Kornmesser','NASA / ESA Hubble · J. Dalcanton, B. F. Williams, L. C. Johnson & PHAT'][i-21]||'NASA · Mission imagery'
 let note=['Solar observation','Mercury','Mariner 10 · UV','Apollo 17 · Blue Marble','Viking','Jupiter','Saturn','Voyager','Voyager','Moon','Phobos','Deimos','Io','Europa','Juno','Callisto','Titan & Saturn','South polar plumes','Titania','Surface detail','Triton','Sirius system','Proxima Centauri','Milky Way · Central region · Infrared','Andromeda · Partial mosaic'][i]
-$('aside').insertAdjacentHTML('afterbegin','<div id="switch"><button onclick="mode(true)" class="'+(photographic?'on':'')+'">Photo</button><button onclick="mode(false)" class="'+(!photographic?'on':'')+'">'+(r.basic?'Orbit view':'3D model')+'</button></div><div id="credit">'+(photographic?note+' · <a target="_blank" href="'+links[i]+'">'+credit+' ↗</a><br>కొన్ని చిత్రాల్లో రంగులు ప్రాసెస్ చేశారు.':'Illustration · Sizes, orbits & time are not to scale. Smaller moons use simplified shapes.')+'</div>')
+$('aside').insertAdjacentHTML('afterbegin','<div id="switch"><button onclick="mode(true)" class="'+(photographic?'on':'')+'">Photo</button><button onclick="mode(false)" class="'+(!photographic?'on':'')+'">'+(r.basic?'Orbit view':'3D model')+'</button></div><div id="credit">'+(photographic?note+' · <a target="_blank" href="'+links[i]+'">'+credit+' ↗</a><br>కొన్ని చిత్రాల్లో రంగులు ప్రాసెస్ చేశారు.':'Simulation · Accelerated sky, comet and meteors. Sizes and orbits are illustrative.')+'</div>')
 $('#hint').innerHTML=photographic?'PHOTO &nbsp; / &nbsp; '+name+' · Drag to pan · Zoom ±':(r.basic?'Orbit view · WebGL unavailable':'3D MODEL · Drag to rotate')
 $('.bar button:nth-child(3)').hidden=photographic
 if(i>=25)$('#switch button').remove()
@@ -191,6 +261,7 @@ photo.onpointermove=c.onpointermove=e=>{let p=pointers[e.pointerId];if(!p)return
 photo.onpointerup=photo.onpointercancel=c.onpointercancel=e=>{delete pointers[e.pointerId];start=null}
 c.onpointerup=e=>{delete pointers[e.pointerId];if(!start||Math.hypot(e.x-start.x,e.y-start.y)>6)return;let b=c.getBoundingClientRect();ray.setFromCamera({x:2*(e.x-b.left)/b.width-1,y:1-2*(e.y-b.top)/b.height},cam);let hit=ray.intersectObjects(items.map(x=>x.m),false)[0];if(hit)show(items.find(x=>x.m===hit.object).i)}
 photo.onwheel=c.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001))}
+skin.textContent+='@media(max-width:700px){section>div[style*="right: 12px"]{transform:scale(.76);transform-origin:top right}}'
 show(0)
 let prev=0
 function frame(t){
@@ -198,7 +269,7 @@ let dt=paused?0:Math.min(.05,(t-prev)/1000);prev=t
 if(photographic){requestAnimationFrame(frame);return}group.rotation.set(tilt,angle,0,'XYZ')
 if(cur===23||cur===24)group.children[0].rotation.y+=dt*.06
 for(let x of items){x.a+=dt*(x.i===20?-1:1)*.32/(x.dist||1);x.m.position.set(x.dist*Math.cos(x.a),0,x.dist*Math.sin(x.a));x.m.rotation.y+=dt*.12*(x.i===2||x.i===7?-1:1)}
-shine(dt);skyUpdate();r.render(scene,cam)
+skySeconds+=dt*[0,1,2.4][skyRate];shine(dt);skyUpdate();r.render(scene,cam);eventsSky()
 for(let x of items){let p=x.m.getWorldPosition(new T.Vector3()).project(cam);x.l.style.left=(1+p.x)*box.clientWidth/2+'px';x.l.style.top=(1-p.y+x.size*cam.zoom/cam.top)*box.clientHeight/2+4+'px'}
 requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
