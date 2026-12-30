@@ -98,15 +98,94 @@ function skyUpdate(){
 
 let moons=[[],[],[],[9],[10,11],[12,13,14,15],[16,17],[18,19],[20]],cur,items=[],paused=false,angle=0,tilt=0
 const btn=(i,name=data[i][0])=>'<button class="'+(cur===i?'on':'')+'" onclick="show('+i+')">'+name+'</button>'
-function reset(){scale=1;px=py=0;transform();angle=0;tilt=cur>=23?.63:cur===0?.53:.31;cam.zoom=1;resize()}
+function reset(){scale=1;px=py=0;transform();angle=0;tilt=cur>=23?.63:cur===0?.53:cur===3?.12:.31;cam.zoom=1;resize()}
 function resize(){let w=box.clientWidth,h=box.clientHeight,k=w/h,v=(cur===0?11:cur>=23?5.4:4.65)/Math.min(1,k);cam.top=v;cam.bottom=-v;cam.left=-v*k;cam.right=v*k;cam.updateProjectionMatrix();r.setSize(w,h)}
 new ResizeObserver(resize).observe(box)
 function zoom(f){if(photographic){scale=Math.min(8,Math.max(1,scale*f));transform();return}cam.zoom=Math.max(.55,Math.min(7,cam.zoom*f));cam.updateProjectionMatrix()}
+const astroTime={value:0},sunward={value:new T.Vector3()},extraMap=n=>{
+ const m=new T.TextureLoader().load('maps/earth_'+n+'.jpg');m.wrapS=T.RepeatWrapping;return m}
+const nightLights=extraMap('nightmap'),vapor=extraMap('clouds')
+let solarFocus=false
+const globeVertex=`varying vec2 st;varying vec3 norm;
+void main(){st=uv;norm=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`
+function surface(m,uniforms,fragment){
+ m.material.dispose()
+ m.material=new T.ShaderMaterial({uniforms:{...uniforms,seconds:astroTime},vertexShader:globeVertex,fragmentShader:
+ 'varying vec2 st;varying vec3 norm;uniform float seconds;'+fragment})
+}
+function earthModel(m,size){
+ surface(m,{day:{value:tex[3]},clouds:{value:vapor},night:{value:nightLights},sun: sunward},`
+ uniform sampler2D day,clouds,night;uniform vec3 sun;
+ void main(){
+ vec3 n=normalize(norm);
+ float d=dot(n,sun),lit=smoothstep(-.12,.27,d);
+ vec3 base=pow(texture2D(day,st).rgb,vec3(.45455));
+ float sea=smoothstep(.045,.18,base.b-base.r);
+ float spec=pow(max(0.,dot(n,normalize(sun+vec3(0.,0.,1.)))),65.)*sea;
+ vec2 uvC=st+vec2(-seconds*.0017,0.);
+ float cloudAmt=smoothstep(.055,.93,texture2D(clouds,uvC).r);
+ float shadow=texture2D(clouds,uvC+vec2(.002,.002)).r;
+ vec3 terrain=base*(1.-shadow*.33)+vec3(.52,.54,.49)*spec;
+ vec3 daylight=mix(terrain,vec3(.99,.995,1.),cloudAmt*.96)*(.22+.83*sqrt(max(0.,d)));
+ vec3 lights=texture2D(night,st).rgb*vec3(2.3,1.65,.94)*(1.-.55*cloudAmt);
+ vec3 col=mix(lights+base*.045,daylight,lit);
+ float rim=pow(1.-max(0.,n.z),2.8);
+ col+=vec3(.16,.48,.94)*rim*(.16+.95*lit);
+ col+=vec3(.21,.065,.012)*exp(-abs(d)*16.)*rim;
+ gl_FragColor=vec4(col,1.);
+ }`)
+ const air=new T.Mesh(new T.SphereGeometry(size*1.045,96,64),new T.ShaderMaterial({uniforms:{sun:sunward},transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:globeVertex,fragmentShader:`
+ varying vec3 norm;uniform vec3 sun;
+ void main(){vec3 n=normalize(norm);float a=(1.-smoothstep(.28,.34,n.z))*pow(clamp(n.z/.29,0.,1.),3.)*(.11+.8*smoothstep(-.35,.45,dot(n,sun)));
+ gl_FragColor=vec4(.16,.54,1.,a);}`}))
+ m.add(air);m.rotation.y=-2.68;m.rotation.z=-.23
+}
+function solarModel(m,size){
+ surface(m,{plasma:{value:tex[0]}},`
+ uniform sampler2D plasma;
+ void main(){
+ float t=seconds*.48;
+ vec2 q=st+.0028*vec2(sin(st.y*95.+t*2.+sin(st.x*37.)),cos(st.x*118.-t*2.));
+ vec3 a=texture2D(plasma,q).rgb;
+ float noise=texture2D(plasma,fract(q*3.+vec2(.002*t,-.007*t))).g;
+ float heat=clamp(.19+.91*a.g+.19*noise+.32*a.b,0.,1.);
+ vec3 col=mix(vec3(.83,.105,.008),vec3(1.,.68,.065),heat);
+ col=mix(col,vec3(1.,.99,.74),smoothstep(.67,1.,heat));
+ col+=vec3(.17,.35,.14)*pow(1.-abs(normalize(norm).z),3.);
+ gl_FragColor=vec4(col,1.);
+ }`)
+ const halo=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+ uniforms:{seconds:astroTime,radius:{value:size}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+ vertexShader:`varying vec2 v;uniform float radius;void main(){v=position.xy*2.35;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);p.xy+=v*radius;gl_Position=projectionMatrix*p;}`,
+ fragmentShader:`varying vec2 v;uniform float seconds;
+ float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+ float noise(vec2 p){vec2 i=floor(p),b=fract(p);b=b*b*(3.-2.*b);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),b.x),mix(hash(i+vec2(0,1)),hash(i+1.),b.x),b.y);}
+ void main(){
+ float h=length(v)-1.;if(h<-.006||h>1.34)discard;
+ vec2 u=normalize(v);float t=seconds*.52;
+ vec2 p=u*(13.-h*7.)+vec2(t*.35,-t*.2);
+ float f=noise(p+noise(p*2.-t));
+ float strand=noise(u*76.+vec2(f*5.,-h*22.+t));
+ float reach=.025+.22*pow(f,2.)+.066*strand;
+ float flame=(1.-smoothstep(.0,reach,h))*(.57+strand*.65);
+ float arc=0.;
+ for(int j=0;j<6;j++){
+ float k=float(j),a=k*2.4+.045*sin(t+k);
+ vec2 dir=vec2(cos(a),sin(a));vec2 w=v-dir*.981;
+ float r=.048+.106*(.5+.5*sin(k*12.3+t));
+ float z=abs(length(w)+.013*(strand-.5)-r);
+ arc+=exp(-z*115.)*(.3+.7*f);
+ }
+ vec3 col=vec3(1.,.24,.025)*(flame+arc+.35*exp(-h*7.))+vec3(1.,.62,.14)*exp(-h*35.)+vec3(.26,.065,.008)*exp(-h*2.8);
+ gl_FragColor=vec4(col,1.-smoothstep(.95,1.34,h));}`}))
+ halo.frustumCulled=false;m.add(halo)
+}
+
 function body(i,size,dist=0,a=0){
 let star=!i||i>=21,mat=star?T.MeshBasicMaterial:T.MeshStandardMaterial,m=new T.Mesh(new T.SphereGeometry(size,64,48),new mat({map:i<=9?tex[i]:null,color:i===21?0xbfeaff:i===22?0xff5934:i===16?0xffbd60:i===12?0xffdb77:i>9?0xb8b2a8:0xffffff}))
-if(i===3){
-let shell=new T.Mesh(new T.SphereGeometry(size*1.009,64,48),new T.MeshLambertMaterial({alphaMap:cloudTex,transparent:true,opacity:.84,depthWrite:false}));m.add(shell)
-let air=new T.Mesh(new T.SphereGeometry(size*1.035,64,48),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:'varying float rim;void main(){rim=pow(1.-abs((normalMatrix*normal).z),3.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float rim;void main(){gl_FragColor=vec4(.18,.56,1.,rim*.74);}'}));m.add(air);m.rotation.y=-2.75}
+if(i===3)earthModel(m,size)
+if(i===0)solarModel(m,size)
 if(i===10||i===11)m.scale.set(1.2,.81,.9)
 if(i===21){m.material.map=null}
 if(i===6)for(let [x,y,o] of [[1.19,1.48,.38],[1.49,1.84,.88],[1.91,2.13,.65],[2.14,2.24,.3]]){let ring=new T.Mesh(new T.RingGeometry(size*x,size*y,120),new T.MeshBasicMaterial({color:0xe2c395,side:T.DoubleSide,transparent:true,opacity:o}));ring.rotation.x=Math.PI/2;m.add(ring)}
@@ -198,7 +277,7 @@ section,aside{min-height:0}
 `
 function notes(open){
  stage.classList.toggle('wide',!open)
- panel.hidden=!open
+ panel.hidden=!open;resize()
  if(open)panel.insertAdjacentHTML('afterbegin','<button id="dismiss" aria-label="Close details" title="Close (Esc)" onclick="notes(false)">×</button>')
 }
 addEventListener('keydown',e=>{if(e.key==='Escape')notes(false)})
@@ -279,6 +358,7 @@ function eventsSky(){
 }
 
 function show(i,open=true){
+ solarFocus=i===0&&open
  if(i>=25)photographic=false
  gleam.hidden=photographic||!stellar(i)
 
@@ -298,11 +378,12 @@ if(stellar(i)){
  $('#switch').insertAdjacentHTML('afterend','<select aria-label="Choose star" style="width:100%;padding:9px;background:#162338;color:white;border-radius:10px;margin-bottom:12px" onchange="show(Number(this.value))">'+starIDs.map(j=>'<option value="'+j+'" '+(j===i?'selected':'')+'>'+data[j][0]+'</option>').join('')+'</select>')
  if(!photographic)$('#credit').textContent='భూమి వాతావరణం గుండా కాంతి ప్రయాణించినప్పుడు నక్షత్రాలు మిణుకుమంటాయి. ఇక్కడ ఆ ప్రభావాన్ని నమూనాగా చూపిస్తున్నాం.'
 }
+if(!photographic&&(i===0||i===3))$('#credit').textContent=i===0?'సూర్యుడు వేడి ప్లాస్మాతో ఏర్పడిన నక్షత్రం. అంచుల వెంట కనిపించే వెలుగులు, వంపులు యానిమేషన్.':'మేఘాలు, నగర వెలుగులు మ్యాప్‌ల ఆధారంగా చూపించాం. ఇది ప్రత్యక్ష వాతావరణ చిత్రం కాదు.'
 notes(open);resize();$('aside').scrollTop=0
-if(!i){body(0,1);for(let j=1;j<=8;j++)body(j,[0,.22,.32,.37,.28,.73,.55,.45,.44][j],1+j*1.12,j*2.4)}
+if(solarFocus){body(0,5.8)}else if(!i){body(0,1.15);for(let j=1;j<=8;j++)body(j,[0,.22,.32,.37,.28,.73,.55,.45,.44][j],1+j*1.12,j*2.4)}
 else if(stellar(i)){body(i,.58);items[0].m.visible=false}
 else if(i>=23)group.add(dust(true,i))
-else{body(i,i===6?1.19:moons[i]?.length?1.68:2.32);moons[i]?.forEach((j,k)=>body(j,j===9?.42:.24,(i===6?3.07:2.55)+k*.51,k*2.4+.23))}
+else{body(i,i===3?2.23:i===6?1.19:moons[i]?.length?1.68:2.32);moons[i]?.forEach((j,k)=>body(j,j===9?.42:.24,(i===3?3.48:i===6?3.07:2.55)+k*.51,k*2.4+.23))}
 }
 let pointers={},start,span
 const cloudTex=new T.TextureLoader().load(cloud),c=r.domElement,delta=()=>{let [a,b]=Object.values(pointers);return Math.hypot(a.x-b.x,a.y-b.y)}
@@ -323,7 +404,12 @@ function frame(t){
 let dt=paused?0:Math.min(.05,(t-prev)/1000);prev=t
 if(photographic){requestAnimationFrame(frame);return}group.rotation.set(tilt,angle,0,'XYZ')
 if(cur===23||cur===24)group.children[0].rotation.y+=dt*.06
-for(let x of items){x.a+=dt*(x.i===20?-1:1)*.32/(x.dist||1);x.m.position.set(x.dist*Math.cos(x.a),0,x.dist*Math.sin(x.a));x.m.rotation.y+=dt*.12*(x.i===2||x.i===7?-1:1)}
+for(let x of items){x.a+=dt*(x.i===20?-1:1)*.32/(x.dist||1);x.m.position.set(x.dist*Math.cos(x.a),0,x.dist*Math.sin(x.a));x.m.rotation.y+=dt*(x.i===3?.039:x.i===0?.023:.12)*(x.i===2||x.i===7?-1:1)}
+astroTime.value+=dt
+if(cur===0&&!solarFocus){
+ group.updateMatrixWorld(true)
+ items[3].m.getWorldPosition(sunward.value).negate().normalize()
+}else sunward.value.set(-.9,.24,.39).normalize()
 skySeconds+=dt*[0,1,2.4][skyRate];shine(dt);skyUpdate();r.render(scene,cam);eventsSky()
 for(let x of items){let p=x.m.getWorldPosition(new T.Vector3()).project(cam);x.l.style.left=(1+p.x)*box.clientWidth/2+'px';x.l.style.top=(1-p.y+x.size*cam.zoom/cam.top)*box.clientHeight/2+4+'px'}
 requestAnimationFrame(frame)}
