@@ -186,28 +186,78 @@ function tail(len,width,bend,color,opacity){
  ink.beginPath();ink.moveTo(0,0);ink.quadraticCurveTo(len*.5,-width*.19,len,bend-width)
  ink.lineTo(len,bend+width);ink.quadraticCurveTo(len*.5,width*.19,0,0);ink.fill()
 }
+const panel=$('aside'), stage=$('main')
+skin.textContent+=`
+body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header,footer{flex:none}main{flex:1;min-height:0;height:auto}
+main.wide{grid-template-columns:100%;grid-template-rows:100%}
+main.wide aside{display:none}main.wide section{height:100%}
+section,aside{min-height:0}
+#dismiss{float:right;margin:0 0 4px 4px;font-size:19px;padding:4px 12px}
+@media(max-width:800px){main:not(.wide) section{height:50%}main.wide section{flex:1}}
+`
+function notes(open){
+ stage.classList.toggle('wide',!open)
+ panel.hidden=!open
+ if(open)panel.insertAdjacentHTML('afterbegin','<button id="dismiss" aria-label="Close details" title="Close (Esc)" onclick="notes(false)">×</button>')
+}
+addEventListener('keydown',e=>{if(e.key==='Escape')notes(false)})
+$('header>button').onclick=()=>{photographic=false;show(0,false)}
+// A diffuse dust plume and a narrow ion filament sampled from smooth density fields.
+function plume(dust){
+ const layer=document.createElement('canvas');layer.width=700;layer.height=240
+ const ctx=layer.getContext('2d'),im=ctx.createImageData(700,240)
+ let seed=351
+ for(let x=0;x<700;x++){
+  const u=x/700,sigma=dust?5+32*Math.pow(u,.78):3+7*u,mid=120+(dust?74*u*u:2*Math.sin(11*u))
+  for(let y=0;y<240;y++){
+   const k=(y*700+x)*4,v=(y-mid)/sigma
+   seed=seed*16807%2147483647
+   const grain=.87+.23*seed/2147483647+.06*Math.cos(6*v+3*u)
+   const density=Math.exp(-.5*v*v)*Math.pow(1-u,2.4)*grain
+   im.data.set(dust?[255,223,178,146*density]:[136,202,255,115*density],k)
+  }
+ }
+ ctx.putImageData(im,0,0);return layer
+}
+const dustLayer=plume(true),gasLayer=plume(false)
+let cometPos=null
+function drawComet(w,h,t,light){
+ const cycle=Math.floor((t+8)/38),u=((t+8)%38)/27
+ if(u>=1)return
+ const p=u-.045*Math.sin(2*Math.PI*u),side=cycle%2?-1:1
+ const x=w*(.5+side*1.34*(p-.5)),y=h*(.36-.19*Math.sin(Math.PI*p)+.05*Math.sin(cycle*2.4)+.13*p)
+ const size=Math.min(w*.24,h*.38,320)*(.65+.42*Math.sin(Math.PI*p))
+ const a=light*Math.min(1,p*8,(1-p)*6)
+ cometPos={x,y}
+ ink.save();ink.translate(x,y)
+ ink.rotate(Math.atan2(y-h*.5,x-w*.5))
+ ink.globalAlpha=a*.72
+ ink.drawImage(gasLayer,0,-size*120/700,size,size*240/700)
+ ink.scale(1,-side)
+ ink.rotate(-.08)
+ ink.globalAlpha=a
+ ink.drawImage(dustLayer,0,-size*.86*120/700,size*.86,size*.86*240/700)
+ for(let j=0;j<86;j++){
+  let q=(t*.14+j*.618034)%1
+  ink.globalAlpha=a*.45*(1-q)**2
+  ink.fillStyle='#ffe5bf'
+  ink.fillRect(q*size*.84,size*(.093*q*q+(.006+.038*q)*Math.sin(j*71.2)),1.2,1.2)
+ }
+ ink.globalAlpha=a*.62;glow(0,0,size*.098,'#a7dfce')
+ ink.globalAlpha=a;glow(0,0,Math.max(6,size*.031),'#fffae7')
+ ink.fillStyle='#fffcf0';ink.beginPath();ink.arc(0,0,1.35,0,7);ink.fill();ink.restore()
+}
+
 function eventsSky(){
+ cometPos=null
  const w=box.clientWidth,h=box.clientHeight,t=skySeconds
  if(fx.width!==w||fx.height!==h){fx.width=w;fx.height=h}
  ink.clearRect(0,0,w,h)
  if(!skyRate||!Number(brightness.value))return
  const light=Math.min(1,brightness.value/58)
  ink.save();ink.globalCompositeOperation='lighter'
- const pass=Math.floor((t+6)/34),p=((t+6)%34)/23
- if(p<1){
-  let x=w*(-.12+1.24*p), y=h*(.34+.11*Math.sin(pass*2.1)-.17*p+.13*Math.sin(p*3.14+pass))
-  const a=light*Math.min(1,p*7,(1-p)*7)
-  const length=Math.min(w*.26,h*.47,330)
-  ink.save();ink.translate(x,y)
-  // A projected anti-solar direction for the ion tail, with a curved dust fan.
-  ink.rotate(Math.atan2(y-h*.5,x-w*.5))
-  for(let k=1;k<=6;k++){
-   tail(length,k*length*.007,0,'#65bcff',a*.17)
-   tail(length*.78,k*length*.016,length*.16,'#ffdfae',a*.115)
-  }
-  ink.globalAlpha=a;glow(0,0,length*.127,'#74e7dd');glow(0,0,length*.042,'#bffeff')
-  ink.fillStyle='#fff';ink.beginPath();ink.arc(0,0,2,0,7);ink.fill();ink.restore()
- }
+ drawComet(w,h,t,light)
  for(let j=0;j<3;j++){
   const cycle=9.7+j*3.2,sec=t+1.1+j*4.3,epoch=Math.floor(sec/cycle),u=(sec%cycle)/1.38
   if(u>1)continue
@@ -228,13 +278,13 @@ function eventsSky(){
  ink.restore()
 }
 
-function show(i){
+function show(i,open=true){
  if(i>=25)photographic=false
  gleam.hidden=photographic||!stellar(i)
 
 fx.hidden=photographic;cur=i;skyUI.hidden=photographic;reset();photo.hidden=!photographic;if(i<25)img.src=photos[i];img.alt=data[i][0];items.forEach(x=>x.l.remove());items=[];group.traverse(x=>{x.geometry?.dispose();x.material?.dispose()});group.clear()
 let [name,title,fact,desc]=data[i],parent=moons.findIndex(m=>m.includes(i)),tab=(i===23||i===24)?2:i>=21?1:0,ids=tab===2?[23,24]:tab?starIDs:[0,1,2,3,4,5,6,7,8]
-$('nav').innerHTML=['Planets','Stars','Galaxies'].map((n,j)=>'<button class="'+(j===tab?'on':'')+'" onclick="show('+[3,21,23][j]+')">'+n+'</button>').join('')
+$('nav').innerHTML=['Planets','Stars','Galaxies'].map((n,j)=>'<button class="'+(j===tab?'on':'')+'" onclick="show('+[3,21,23][j]+',false)">'+n+'</button>').join('')
 $('footer').innerHTML=ids.map(j=>btn(j)).join('')
 $('footer .on')?.scrollIntoView({block:'nearest',inline:'center'})
 $('aside').innerHTML='<small>'+(!i?'SOLAR SYSTEM':parent>0?data[parent][0].toUpperCase()+' / MOON':tab===2?'GALAXY':tab?'STAR':'PLANET 0'+i+' / 08')+'</small><h1>'+name+'</h1><h2>'+title+'</h2><article>'+(i>0&&i<9?'సగటు వ్యాసం • పరిభ్రమణ కాలం<br>':parent>0?'సగటు వ్యాసం · ':'')+fact+'</article><p>'+desc+'</p>'+(parent>0?btn(parent,'← '+data[parent][0]):i>0&&i<9?'<small>సహజ ఉపగ్రహాలు · SELECTED</small><br>'+(moons[i].map(j=>btn(j)).join('')||'సహజ ఉపగ్రహాలు లేవు'):!i?'<p>గ్రహాల పేర్లపై క్లిక్ చేసి వాటి చంద్రులను చూడండి.</p>':'')+'<details><summary>Model notes & credits</summary>Illustrative orbits and spins. Selected moons only. Other moons reuse the lunar map as a visual placeholder. Stars and galaxies are artistic models. Light-year = కాంతి ఒక సంవత్సరంలో ప్రయాణించే దూరం.<br><a target="_blank" href="https://science.nasa.gov/">NASA Science</a> · <a href="https://www.solarsystemscope.com/textures/" target="_blank">Solar System Scope textures</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, mapped and shaded) · Three.js MIT · Earth clouds from Three.js examples · ESA/Hubble and ESO images CC BY 4.0</details>'
@@ -248,7 +298,7 @@ if(stellar(i)){
  $('#switch').insertAdjacentHTML('afterend','<select aria-label="Choose star" style="width:100%;padding:9px;background:#162338;color:white;border-radius:10px;margin-bottom:12px" onchange="show(Number(this.value))">'+starIDs.map(j=>'<option value="'+j+'" '+(j===i?'selected':'')+'>'+data[j][0]+'</option>').join('')+'</select>')
  if(!photographic)$('#credit').textContent='భూమి వాతావరణం గుండా కాంతి ప్రయాణించినప్పుడు నక్షత్రాలు మిణుకుమంటాయి. ఇక్కడ ఆ ప్రభావాన్ని నమూనాగా చూపిస్తున్నాం.'
 }
-$('aside').scrollTop=0
+notes(open);resize();$('aside').scrollTop=0
 if(!i){body(0,1);for(let j=1;j<=8;j++)body(j,[0,.22,.32,.37,.28,.73,.55,.45,.44][j],1+j*1.12,j*2.4)}
 else if(stellar(i)){body(i,.58);items[0].m.visible=false}
 else if(i>=23)group.add(dust(true,i))
@@ -259,10 +309,15 @@ const cloudTex=new T.TextureLoader().load(cloud),c=r.domElement,delta=()=>{let [
 photo.onpointerdown=c.onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);pointers[e.pointerId]=e;start=e;if(Object.keys(pointers).length>1){span=delta();start=null}}
 photo.onpointermove=c.onpointermove=e=>{let p=pointers[e.pointerId];if(!p)return;pointers[e.pointerId]=e;if(Object.keys(pointers).length>1){let d=delta();if(span&&d)zoom(d/span);span=d}else if(photographic){px+=e.x-p.x;py+=e.y-p.y;transform()}else{angle+=(e.x-p.x)*.009;tilt+=(e.y-p.y)*.009}}
 photo.onpointerup=photo.onpointercancel=c.onpointercancel=e=>{delete pointers[e.pointerId];start=null}
-c.onpointerup=e=>{delete pointers[e.pointerId];if(!start||Math.hypot(e.x-start.x,e.y-start.y)>6)return;let b=c.getBoundingClientRect();ray.setFromCamera({x:2*(e.x-b.left)/b.width-1,y:1-2*(e.y-b.top)/b.height},cam);let hit=ray.intersectObjects(items.map(x=>x.m),false)[0];if(hit)show(items.find(x=>x.m===hit.object).i)}
+c.onpointerup=e=>{delete pointers[e.pointerId];if(!start||Math.hypot(e.x-start.x,e.y-start.y)>6)return;let b=c.getBoundingClientRect();ray.setFromCamera({x:2*(e.x-b.left)/b.width-1,y:1-2*(e.y-b.top)/b.height},cam);let hit=ray.intersectObjects(items.map(x=>x.m),false)[0];if(hit)show(items.find(x=>x.m===hit.object).i)
+else if(cometPos&&Math.hypot(e.x-b.left-cometPos.x,e.y-b.top-cometPos.y)<19){
+ panel.innerHTML='<small>COMET</small><h1>తోకచుక్క</h1><p>మంచు, ధూళి, రాతితో ఏర్పడిన చిన్న ఖగోళ వస్తువు. సూర్యుడికి దగ్గరగా వచ్చినప్పుడు మంచు ఆవిరై కేంద్రం చుట్టూ మసక పొర ఏర్పడుతుంది. సౌర గాలి వల్ల అయాన్ల తోక సూర్యుడికి వ్యతిరేక దిశలో సాగుతుంది. ధూళి తోక కొద్దిగా వంగి కనిపిస్తుంది.</p><p>ఇక్కడ కనిపించేది వేగం పెంచిన నమూనా.</p>'
+ notes(true)
+}else if((cur===23||cur===24)&&Math.hypot(e.x-b.left-b.width/2,e.y-b.top-b.height/2)<.35*Math.min(b.width,b.height))show(cur)
+else notes(false)}
 photo.onwheel=c.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001))}
 skin.textContent+='@media(max-width:700px){section>div[style*="right: 12px"]{transform:scale(.76);transform-origin:top right}}'
-show(0)
+show(0,false)
 let prev=0
 function frame(t){
 let dt=paused?0:Math.min(.05,(t-prev)/1000);prev=t
