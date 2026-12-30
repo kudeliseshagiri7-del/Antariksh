@@ -1,5 +1,22 @@
 <!doctype html><html lang=te><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Antariksh • Space Atlas</title>
 <link rel="stylesheet" href="style.css">
-<header><b><em>◉</em> ANTARIKSH</b><nav></nav><button onclick="photographic=false;show(0)">⌂ Solar System</button></header>
+<header><b><em>◉</em> ANTARIKSH</b><nav></nav><button onclick="photographic=false;show(0)">⌂ Solar System</button><button id="openBudugu" aria-controls="buduguWindow" aria-expanded="false">✦ Budugu</button></header>
+<style>
+#openBudugu{display:inline-flex;align-items:center;background:linear-gradient(115deg,#6646cc,#2457a6);font-weight:650;color:white;border:1px solid #aaafff;box-shadow:0 0 17px #6a68fa42}
+#askBudugu{display:flex!important;align-items:center;bottom:15px!important}
+@media(max-width:540px){header nav{order:5;width:100%;justify-content:center}header{gap:5px;padding:7px 3px}header b{letter-spacing:1px;font-size:11px}#openBudugu{padding:8px}#askBudugu{bottom:50px!important}}
+iframe[hidden]{display:none!important}
+</style>
 <main><section><div id="photo"><img draggable="false"></div><div id="hint">Drag to rotate · Scroll or pinch to zoom<br>Illustration · Sizes, distances & time compressed or enlarged</div><div class=bar><button onclick="zoom(1.2)">＋</button><button onclick="zoom(.83)">−</button><button onclick="paused=!paused;this.textContent=paused?'▶ Play':'Ⅱ Pause'">Ⅱ Pause</button><button onclick="reset()">Reset</button></div></section><aside></aside></main><footer></footer>
-<script src="three.min.js"></script><script src="app.js"></script></html>
+<script src="three.min.js"></script><script src="app.js?v=budugu-visible-2"></script>
+<script>
+(()=>{
+const btn=document.getElementById('openBudugu'),open=document.getElementById('askBudugu'),chat=document.querySelector('iframe[title="Budugu Universe Guide"]')
+if(chat)chat.id='buduguWindow'
+btn.onclick=()=>{
+ if(open&&chat){open.click();return}
+ alert('Budugu could not load. Open the Antariksh server and refresh with Ctrl+F5.')
+}
+if(chat)new MutationObserver(()=>btn.setAttribute('aria-expanded',String(!chat.hidden))).observe(chat,{attributes:true,attributeFilter:['hidden']})
+})()
+</script></html>
