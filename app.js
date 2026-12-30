@@ -186,6 +186,23 @@ function body(i,size,dist=0,a=0){
 let star=!i||i>=21,mat=star?T.MeshBasicMaterial:T.MeshStandardMaterial,m=new T.Mesh(new T.SphereGeometry(size,64,48),new mat({map:i<=9?tex[i]:null,color:i===21?0xbfeaff:i===22?0xff5934:i===16?0xffbd60:i===12?0xffdb77:i>9?0xb8b2a8:0xffffff}))
 if(i===3)earthModel(m,size)
 if(i===0)solarModel(m,size)
+if(stellar(i)&&!r.basic){
+ solarModel(m,size)
+ const shade=new T.Color(i===21?'#8dcaff':i===22?'#ff613b':extraStars[i-25][5]).convertLinearToSRGB()
+ const halo=m.children[0]
+ for(const material of [m.material,halo.material]){
+  material.uniforms.tint={value:shade}
+  material.uniforms.pulse={value:1}
+  material.fragmentShader='uniform vec3 tint;uniform float pulse;'+material.fragmentShader
+ }
+ m.material.fragmentShader=m.material.fragmentShader.replace('gl_FragColor=vec4(col,1.);',`
+ float energy=clamp(.08+.68*heat+.2*noise+.15*pow(1.-abs(normalize(norm).z),3.),0.,1.);
+ vec3 color=mix(tint*tint*.58,tint,energy);
+ color=mix(color,vec3(1.),smoothstep(.60,1.,energy)*.87);
+ gl_FragColor=vec4(color*pulse,1.);`)
+ halo.material.fragmentShader=halo.material.fragmentShader.replace('vec4(col,1.-smoothstep','vec4(tint*col.r*pulse,1.-smoothstep')
+ m.rotation.y=i*1.31
+}
 if(i===10||i===11)m.scale.set(1.2,.81,.9)
 if(i===21){m.material.map=null}
 if(i===6)for(let [x,y,o] of [[1.19,1.48,.38],[1.49,1.84,.88],[1.91,2.13,.65],[2.14,2.24,.3]]){let ring=new T.Mesh(new T.RingGeometry(size*x,size*y,120),new T.MeshBasicMaterial({color:0xe2c395,side:T.DoubleSide,transparent:true,opacity:o}));ring.rotation.x=Math.PI/2;m.add(ring)}
@@ -195,7 +212,7 @@ let l=document.createElement('label');l.textContent=data[i][0];l.onclick=()=>sho
 let photographic=false,scale=1,px=0,py=0
 const photo=$('#photo'),img=$('#photo img')
 function transform(){px=Math.max(-box.clientWidth*scale*.45,Math.min(box.clientWidth*scale*.45,px));py=Math.max(-box.clientHeight*scale*.45,Math.min(box.clientHeight*scale*.45,py));img.style.transform='translate('+px+'px,'+py+'px) scale('+scale+')'}
-function mode(value){photographic=value;show(cur)}
+function mode(value){photographic=value;show(cur,true,true)}
 const extraStars=[
 ['Vega','వేగా','25','Lyra','నీలి తెలుపు రంగులో కనిపిస్తుంది. దీని చుట్టూ ధూళి కణాల వలయం ఉంది.','#96caff'],
 ['Arcturus','ఆర్క్టూరస్','37','Boötes','ఇది నారింజ రంగు దిగ్గజ నక్షత్రం. దీని ఉపరితలం సూర్యుడి కంటే చల్లగా ఉంటుంది.','#ffae61'],
@@ -222,14 +239,14 @@ toggle.onclick=()=>{flicker=!flicker;syncTwinkle()};syncTwinkle()
 function shine(dt){
  if(!paused&&flicker)elapsed+=dt
  if(pano){pano.uniforms.clock.value=elapsed;pano.uniforms.blink.value=Number(flicker)}
- if(!stellar(cur))return
+ if(!stellar(cur)||!r.basic)return
  let w=box.clientWidth,h=box.clientHeight
  if(gleam.width!==w||gleam.height!==h){gleam.width=w;gleam.height=h}
  pen.clearRect(0,0,w,h)
  let t=elapsed+cur*1.72,b=flicker?1+.17*Math.sin(t*5)+.11*Math.sin(t*8.7)+.06*Math.sin(t*13.4):1
  let color=cur===22?'#ff7446':cur===21?'#93cdff':extraStars[cur-25][5]
  let rad=Math.min(w,h)*.26*Math.sqrt(cam.zoom)*b
- pen.save();pen.translate(w/2,h/2);pen.globalCompositeOperation='lighter'
+ pen.save();pen.translate(w/2+w*.04*Math.sin(starAge*.65),h/2+h*.025*Math.sin(starAge*.86));pen.globalCompositeOperation='lighter'
  let g=pen.createRadialGradient(0,0,0,0,0,rad)
  for(let [x,a] of [[0,'ff'],[.045,'ff'],[.10,'bf'],[.22,'50'],[.52,'19'],[1,'00']])g.addColorStop(x,color+a)
  pen.fillStyle=g;pen.fillRect(-rad,-rad,2*rad,2*rad)
@@ -357,10 +374,13 @@ function eventsSky(){
  ink.restore()
 }
 
-function show(i,open=true){
+let starAge=0
+function show(i,open=true,explicit=false){
+ if(!explicit&&(stellar(i)||i===0))photographic=false
  solarFocus=i===0&&open
  if(i>=25)photographic=false
- gleam.hidden=photographic||!stellar(i)
+ gleam.style.display=photographic||!stellar(i)||!r.basic?'none':'block'
+ starAge=0
 
 fx.hidden=photographic;cur=i;skyUI.hidden=photographic;reset();photo.hidden=!photographic;if(i<25)img.src=photos[i];img.alt=data[i][0];items.forEach(x=>x.l.remove());items=[];group.traverse(x=>{x.geometry?.dispose();x.material?.dispose()});group.clear()
 let [name,title,fact,desc]=data[i],parent=moons.findIndex(m=>m.includes(i)),tab=(i===23||i===24)?2:i>=21?1:0,ids=tab===2?[23,24]:tab?starIDs:[0,1,2,3,4,5,6,7,8]
@@ -376,12 +396,12 @@ $('.bar button:nth-child(3)').hidden=photographic
 if(i>=25)$('#switch button').remove()
 if(stellar(i)){
  $('#switch').insertAdjacentHTML('afterend','<select aria-label="Choose star" style="width:100%;padding:9px;background:#162338;color:white;border-radius:10px;margin-bottom:12px" onchange="show(Number(this.value))">'+starIDs.map(j=>'<option value="'+j+'" '+(j===i?'selected':'')+'>'+data[j][0]+'</option>').join('')+'</select>')
- if(!photographic)$('#credit').textContent='భూమి వాతావరణం గుండా కాంతి ప్రయాణించినప్పుడు నక్షత్రాలు మిణుకుమంటాయి. ఇక్కడ ఆ ప్రభావాన్ని నమూనాగా చూపిస్తున్నాం.'
+ if(!photographic)$('#credit').textContent=r.basic?'భూమి వాతావరణం గుండా కాంతి ప్రయాణించినప్పుడు నక్షత్రాలు మిణుకుమంటాయి. ఇక్కడ ఆ ప్రభావాన్ని నమూనాగా చూపిస్తున్నాం.':'ఇది నక్షత్రం ఎలా కనిపించవచ్చో చూపించే యానిమేషన్. రంగు, భ్రమణం, వెలుగు మార్పులు సూచన కోసం మాత్రమే.'
 }
 if(!photographic&&(i===0||i===3))$('#credit').textContent=i===0?'సూర్యుడు వేడి ప్లాస్మాతో ఏర్పడిన నక్షత్రం. అంచుల వెంట కనిపించే వెలుగులు, వంపులు యానిమేషన్.':'మేఘాలు, నగర వెలుగులు మ్యాప్‌ల ఆధారంగా చూపించాం. ఇది ప్రత్యక్ష వాతావరణ చిత్రం కాదు.'
 notes(open);resize();$('aside').scrollTop=0
 if(solarFocus){body(0,5.8)}else if(!i){body(0,1.15);for(let j=1;j<=8;j++)body(j,[0,.22,.32,.37,.28,.73,.55,.45,.44][j],1+j*1.12,j*2.4)}
-else if(stellar(i)){body(i,.58);items[0].m.visible=false}
+else if(stellar(i)){body(i,r.basic?.58:(i>=25?2.48:2.13));items[0].m.visible=!r.basic}
 else if(i>=23)group.add(dust(true,i))
 else{body(i,i===3?2.23:i===6?1.19:moons[i]?.length?1.68:2.32);moons[i]?.forEach((j,k)=>body(j,j===9?.42:.24,(i===3?3.48:i===6?3.07:2.55)+k*.51,k*2.4+.23))}
 }
@@ -406,6 +426,20 @@ if(photographic){requestAnimationFrame(frame);return}group.rotation.set(tilt,ang
 if(cur===23||cur===24)group.children[0].rotation.y+=dt*.06
 for(let x of items){x.a+=dt*(x.i===20?-1:1)*.32/(x.dist||1);x.m.position.set(x.dist*Math.cos(x.a),0,x.dist*Math.sin(x.a));x.m.rotation.y+=dt*(x.i===3?.039:x.i===0?.023:.12)*(x.i===2||x.i===7?-1:1)}
 astroTime.value+=dt
+if(stellar(cur)){
+ starAge+=dt
+ const m=items[0].m
+ const t=astroTime.value+cur*2.03
+ m.position.x=.22*Math.sin(starAge*.65)
+ m.position.y=.12*Math.sin(starAge*.86)
+ if(!r.basic){
+  m.rotation.y+=dt*.18
+  const pulse=flicker?1+.09*Math.sin(t*3.7)+.045*Math.sin(t*6.1):1
+  m.material.uniforms.pulse.value=pulse
+  m.children[0].material.uniforms.pulse.value=pulse
+  m.scale.setScalar(1-.61*Math.exp(-starAge*3.6))
+ }
+}
 if(cur===0&&!solarFocus){
  group.updateMatrixWorld(true)
  items[3].m.getWorldPosition(sunward.value).negate().normalize()
