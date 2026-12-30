@@ -1,135 +1,233 @@
-<!doctype html><html lang=te><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Antariksh • Space Atlas</title>
-<link rel="stylesheet" href="style.css">
-<header><b><em>◉</em> ANTARIKSH</b><nav></nav><button onclick="photographic=false;show(0)">⌂ Solar System</button></header>
-<style>
-#askBudugu{width:62px;height:62px;right:20px!important;bottom:15px!important;border-radius:50%;padding:11px!important;background:#080e1ce0!important;border:1px solid #a3d8ff77!important;box-shadow:0 0 18px #5acaff38!important;display:grid;place-items:center;transition:transform .2s}
-#askBudugu:hover{transform:scale(1.08)}
-#askBudugu:focus-visible{outline:3px solid #8fffea}
-#askBudugu>*{width:38px;height:38px;pointer-events:none}
-@media(max-width:540px){header nav{order:5;width:100%;justify-content:center}header{gap:5px;padding:7px 3px}header b{letter-spacing:1px;font-size:11px}#askBudugu{bottom:54px!important;right:12px!important}}
-iframe[hidden]{display:none!important}
-    .logo-svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-      overflow: visible;
-    }
+<!doctype html>
+<html lang="te">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Antariksh • Space Atlas</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <b><em>◉</em> ANTARIKSH</b>
+      <nav></nav>
+      <button onclick="photographic=false;show(0)">⌂ Solar System</button>
+    </header>
+    <style>
+      #askBudugu {
+        width: 62px;
+        height: 62px;
+        right: 20px !important;
+        bottom: 15px !important;
+        border-radius: 50%;
+        padding: 11px !important;
+        background: #080e1ce0 !important;
+        border: 1px solid #a3d8ff77 !important;
+        box-shadow: 0 0 18px #5acaff38 !important;
+        display: grid;
+        place-items: center;
+        transition: transform 0.2s;
+      }
+      #askBudugu:hover {
+        transform: scale(1.08);
+      }
+      #askBudugu:focus-visible {
+        outline: 3px solid #8fffea;
+      }
+      #askBudugu > * {
+        width: 38px;
+        height: 38px;
+        pointer-events: none;
+      }
+      @media (max-width: 540px) {
+        header nav {
+          order: 5;
+          width: 100%;
+          justify-content: center;
+        }
+        header {
+          gap: 5px;
+          padding: 7px 3px;
+        }
+        header b {
+          letter-spacing: 1px;
+          font-size: 11px;
+        }
+        #askBudugu {
+          bottom: 54px !important;
+          right: 12px !important;
+        }
+      }
+      iframe[hidden] {
+        display: none !important;
+      }
+      .logo-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        overflow: visible;
+      }
 
-    /* 1. Realistic Sun */
-    .sun-wrap {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      position: relative;
-      background: radial-gradient(circle at 36% 34%, #fffef2 0%, #fff29e 18%, #ffca3a 42%, #ff7b00 72%, #c12900 100%);
-      box-shadow:
-        0 0 8px 2px rgba(255, 240, 150, 0.9),
-        0 0 18px 5px rgba(255, 165, 0, 0.72),
-        0 0 30px 9px rgba(255, 85, 0, 0.42);
-      animation: sunPulse 3.4s ease-in-out infinite alternate;
-    }
-    .sun-wrap::before {
-      content: '';
-      position: absolute;
-      inset: -6px;
-      border-radius: 50%;
-      background: conic-gradient(
-        from 0deg,
-        rgba(255, 200, 55, 0),
-        rgba(255, 174, 0, 0.5),
-        rgba(255, 90, 0, 0.1),
-        rgba(255, 232, 130, 0.55),
-        rgba(255, 110, 0, 0.08),
-        rgba(255, 200, 55, 0)
-      );
-      filter: blur(3.5px);
-      z-index: -1;
-      animation: spinSlow 12s linear infinite;
-    }
-    .sun-spin {
-      animation: spinReverse 24s linear infinite;
-    }
+      /* 1. Realistic Sun */
+      .sun-wrap {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        position: relative;
+        background: radial-gradient(
+          circle at 36% 34%,
+          #fffef2 0%,
+          #fff29e 18%,
+          #ffca3a 42%,
+          #ff7b00 72%,
+          #c12900 100%
+        );
+        box-shadow:
+          0 0 8px 2px rgba(255, 240, 150, 0.9),
+          0 0 18px 5px rgba(255, 165, 0, 0.72),
+          0 0 30px 9px rgba(255, 85, 0, 0.42);
+        animation: sunPulse 3.4s ease-in-out infinite alternate;
+      }
+      .sun-wrap::before {
+        content: "";
+        position: absolute;
+        inset: -6px;
+        border-radius: 50%;
+        background: conic-gradient(
+          from 0deg,
+          rgba(255, 200, 55, 0),
+          rgba(255, 174, 0, 0.5),
+          rgba(255, 90, 0, 0.1),
+          rgba(255, 232, 130, 0.55),
+          rgba(255, 110, 0, 0.08),
+          rgba(255, 200, 55, 0)
+        );
+        filter: blur(3.5px);
+        z-index: -1;
+        animation: spinSlow 12s linear infinite;
+      }
+      .sun-spin {
+        animation: spinReverse 24s linear infinite;
+      }
 
-    /* 2. Ringed Saturn */
-    .saturn-wrap {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      filter: drop-shadow(0 0 8px rgba(242, 198, 120, 0.55));
-      animation: gentleFloat 4s ease-in-out infinite;
-    }
+      /* 2. Ringed Saturn */
+      .saturn-wrap {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        filter: drop-shadow(0 0 8px rgba(242, 198, 120, 0.55));
+        animation: gentleFloat 4s ease-in-out infinite;
+      }
 
-    /* 3. Crescent Moon */
-    .moon-wrap {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      filter: drop-shadow(0 0 9px rgba(173, 212, 255, 0.7));
-      animation: gentleFloat 4.2s ease-in-out infinite;
-    }
+      /* 3. Crescent Moon */
+      .moon-wrap {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        filter: drop-shadow(0 0 9px rgba(173, 212, 255, 0.7));
+        animation: gentleFloat 4.2s ease-in-out infinite;
+      }
 
-    /* 4. Black Hole */
-    .bh-wrap {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      filter: drop-shadow(0 0 10px rgba(255, 130, 40, 0.7));
-    }
-    .bh-disk {
-      transform-origin: 50px 50px;
-      animation: spinSlow 8s linear infinite;
-    }
+      /* 4. Black Hole */
+      .bh-wrap {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        filter: drop-shadow(0 0 10px rgba(255, 130, 40, 0.7));
+      }
+      .bh-disk {
+        transform-origin: 50px 50px;
+        animation: spinSlow 8s linear infinite;
+      }
 
-    /* 5. Rocket */
-    .rocket-wrap {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      filter: drop-shadow(0 0 8px rgba(120, 180, 255, 0.65));
-      animation: rocketHover 2.8s ease-in-out infinite;
-    }
+      /* 5. Rocket */
+      .rocket-wrap {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        filter: drop-shadow(0 0 8px rgba(120, 180, 255, 0.65));
+        animation: rocketHover 2.8s ease-in-out infinite;
+      }
 
-    @keyframes sunPulse {
-      0% { transform: scale(0.96); }
-      100% { transform: scale(1.04); }
-    }
-    @keyframes spinSlow {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    @keyframes spinReverse {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(-360deg); }
-    }
-    @keyframes gentleFloat {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-2.5px); }
-    }
-    @keyframes rocketHover {
-      0%, 100% { transform: translateY(0px) rotate(-6deg); }
-      50% { transform: translateY(-3px) rotate(-2deg); }
-    }
-
-</style>
-<main><section><div id="photo"><img draggable="false"></div><div id="hint">Drag to rotate · Scroll or pinch to zoom<br>Illustration · Sizes, distances & time compressed or enlarged</div><div class=bar><button onclick="zoom(1.2)">＋</button><button onclick="zoom(.83)">−</button><button onclick="paused=!paused;this.textContent=paused?'▶ Play':'Ⅱ Pause'">Ⅱ Pause</button><button onclick="reset()">Reset</button></div></section><aside></aside></main><footer></footer>
-<script src="three.min.js"></script><script src="app.js?v=budugu-logo-3"></script>
-<script>
-(()=>{
- const launch=document.getElementById('askBudugu'),chat=document.querySelector('iframe[title="Budugu Universe Guide"]')
- if(!launch||!chat)return
- chat.id='buduguWindow'
- launch.setAttribute('aria-controls',chat.id)
- launch.setAttribute('aria-label','Open Budugu chat')
-    const LOGOS = {
-      sun: `
+      @keyframes sunPulse {
+        0% {
+          transform: scale(0.96);
+        }
+        100% {
+          transform: scale(1.04);
+        }
+      }
+      @keyframes spinSlow {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes spinReverse {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(-360deg);
+        }
+      }
+      @keyframes gentleFloat {
+        0%,
+        100% {
+          transform: translateY(0px);
+        }
+        50% {
+          transform: translateY(-2.5px);
+        }
+      }
+      @keyframes rocketHover {
+        0%,
+        100% {
+          transform: translateY(0px) rotate(-6deg);
+        }
+        50% {
+          transform: translateY(-3px) rotate(-2deg);
+        }
+      }
+    </style>
+    <main>
+      <section>
+        <div id="photo"><img draggable="false" /></div>
+        <div id="hint">
+          Drag to rotate · Scroll or pinch to zoom<br />Illustration · Sizes, distances &
+          time compressed or enlarged
+        </div>
+        <div class="bar">
+          <button onclick="zoom(1.2)">＋</button><button onclick="zoom(.83)">−</button
+          ><button onclick="paused=!paused;this.textContent=paused?'▶ Play':'Ⅱ Pause'">
+            Ⅱ Pause</button
+          ><button onclick="reset()">Reset</button>
+        </div>
+      </section>
+      <aside></aside>
+    </main>
+    <footer></footer>
+    <script src="three.min.js"></script>
+    <script src="app.js?v=antariksh-readable-1"></script>
+    <script>
+      (() => {
+        const launch = document.getElementById("askBudugu"),
+          chat = document.querySelector('iframe[title="Budugu Universe Guide"]');
+        if (!launch || !chat) return;
+        chat.id = "buduguWindow";
+        launch.setAttribute("aria-controls", chat.id);
+        launch.setAttribute("aria-label", "Open Budugu chat");
+        const LOGOS = {
+          sun: `
         <div class="sun-wrap">
           <svg class="logo-svg sun-spin" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
             <defs>
@@ -158,7 +256,7 @@ iframe[hidden]{display:none!important}
           </svg>
         </div>
       `,
-      saturn: `
+          saturn: `
         <div class="saturn-wrap">
           <svg class="logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
             <defs>
@@ -183,7 +281,7 @@ iframe[hidden]{display:none!important}
           </svg>
         </div>
       `,
-      moon: `
+          moon: `
         <div class="moon-wrap">
           <svg class="logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
             <defs>
@@ -202,7 +300,7 @@ iframe[hidden]{display:none!important}
           </svg>
         </div>
       `,
-      blackhole: `
+          blackhole: `
         <div class="bh-wrap">
           <svg class="logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
             <defs>
@@ -220,7 +318,7 @@ iframe[hidden]{display:none!important}
           </svg>
         </div>
       `,
-      rocket: `
+          rocket: `
         <div class="rocket-wrap">
           <svg class="logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
             <defs>
@@ -245,26 +343,36 @@ iframe[hidden]{display:none!important}
             </g>
           </svg>
         </div>
-      `
-    };
+      `,
+        };
 
-
- function displayLogo(key){
-  if(!Object.hasOwn(LOGOS,key))key='sun'
-  if(launch.dataset.avatar===key)return
-  launch.dataset.avatar=key
-  launch.innerHTML=LOGOS[key]
- }
- function restore(){try{displayLogo(JSON.parse(localStorage.getItem('budugu_preferences_v1')||'{}').logo)}catch{displayLogo('sun')}}
- restore()
- window.addEventListener('storage',restore)
- chat.addEventListener('load',()=>{
-  const doc=chat.contentDocument
-  const avatar=doc?.getElementById('headerAvatar')
-  if(!avatar)return
-  const sync=()=>displayLogo(doc.querySelector('.logo-option.active')?.dataset.logo)
-  new MutationObserver(sync).observe(avatar,{childList:true})
-  sync()
- })
-})()
-</script></html>
+        function displayLogo(key) {
+          if (!Object.hasOwn(LOGOS, key)) key = "sun";
+          if (launch.dataset.avatar === key) return;
+          launch.dataset.avatar = key;
+          launch.innerHTML = LOGOS[key];
+        }
+        function restore() {
+          try {
+            displayLogo(
+              JSON.parse(localStorage.getItem("budugu_preferences_v1") || "{}").logo,
+            );
+          } catch {
+            displayLogo("sun");
+          }
+        }
+        restore();
+        window.addEventListener("storage", restore);
+        chat.addEventListener("load", () => {
+          const doc = chat.contentDocument;
+          const avatar = doc?.getElementById("headerAvatar");
+          if (!avatar) return;
+          const sync = () =>
+            displayLogo(doc.querySelector(".logo-option.active")?.dataset.logo);
+          new MutationObserver(sync).observe(avatar, { childList: true });
+          sync();
+        });
+      })();
+    </script>
+  </body>
+</html>
