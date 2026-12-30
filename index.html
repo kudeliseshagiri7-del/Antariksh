@@ -1,22 +1,270 @@
 <!doctype html><html lang=te><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Antariksh • Space Atlas</title>
 <link rel="stylesheet" href="style.css">
-<header><b><em>◉</em> ANTARIKSH</b><nav></nav><button onclick="photographic=false;show(0)">⌂ Solar System</button><button id="openBudugu" aria-controls="buduguWindow" aria-expanded="false">✦ Budugu</button></header>
+<header><b><em>◉</em> ANTARIKSH</b><nav></nav><button onclick="photographic=false;show(0)">⌂ Solar System</button></header>
 <style>
-#openBudugu{display:inline-flex;align-items:center;background:linear-gradient(115deg,#6646cc,#2457a6);font-weight:650;color:white;border:1px solid #aaafff;box-shadow:0 0 17px #6a68fa42}
-#askBudugu{display:flex!important;align-items:center;bottom:15px!important}
-@media(max-width:540px){header nav{order:5;width:100%;justify-content:center}header{gap:5px;padding:7px 3px}header b{letter-spacing:1px;font-size:11px}#openBudugu{padding:8px}#askBudugu{bottom:50px!important}}
+#askBudugu{width:62px;height:62px;right:20px!important;bottom:15px!important;border-radius:50%;padding:11px!important;background:#080e1ce0!important;border:1px solid #a3d8ff77!important;box-shadow:0 0 18px #5acaff38!important;display:grid;place-items:center;transition:transform .2s}
+#askBudugu:hover{transform:scale(1.08)}
+#askBudugu:focus-visible{outline:3px solid #8fffea}
+#askBudugu>*{width:38px;height:38px;pointer-events:none}
+@media(max-width:540px){header nav{order:5;width:100%;justify-content:center}header{gap:5px;padding:7px 3px}header b{letter-spacing:1px;font-size:11px}#askBudugu{bottom:54px!important;right:12px!important}}
 iframe[hidden]{display:none!important}
+    .logo-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    /* 1. Realistic Sun */
+    .sun-wrap {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      position: relative;
+      background: radial-gradient(circle at 36% 34%, #fffef2 0%, #fff29e 18%, #ffca3a 42%, #ff7b00 72%, #c12900 100%);
+      box-shadow:
+        0 0 8px 2px rgba(255, 240, 150, 0.9),
+        0 0 18px 5px rgba(255, 165, 0, 0.72),
+        0 0 30px 9px rgba(255, 85, 0, 0.42);
+      animation: sunPulse 3.4s ease-in-out infinite alternate;
+    }
+    .sun-wrap::before {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 0deg,
+        rgba(255, 200, 55, 0),
+        rgba(255, 174, 0, 0.5),
+        rgba(255, 90, 0, 0.1),
+        rgba(255, 232, 130, 0.55),
+        rgba(255, 110, 0, 0.08),
+        rgba(255, 200, 55, 0)
+      );
+      filter: blur(3.5px);
+      z-index: -1;
+      animation: spinSlow 12s linear infinite;
+    }
+    .sun-spin {
+      animation: spinReverse 24s linear infinite;
+    }
+
+    /* 2. Ringed Saturn */
+    .saturn-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 0 8px rgba(242, 198, 120, 0.55));
+      animation: gentleFloat 4s ease-in-out infinite;
+    }
+
+    /* 3. Crescent Moon */
+    .moon-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 0 9px rgba(173, 212, 255, 0.7));
+      animation: gentleFloat 4.2s ease-in-out infinite;
+    }
+
+    /* 4. Black Hole */
+    .bh-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 0 10px rgba(255, 130, 40, 0.7));
+    }
+    .bh-disk {
+      transform-origin: 50px 50px;
+      animation: spinSlow 8s linear infinite;
+    }
+
+    /* 5. Rocket */
+    .rocket-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 0 8px rgba(120, 180, 255, 0.65));
+      animation: rocketHover 2.8s ease-in-out infinite;
+    }
+
+    @keyframes sunPulse {
+      0% { transform: scale(0.96); }
+      100% { transform: scale(1.04); }
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spinReverse {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(-360deg); }
+    }
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2.5px); }
+    }
+    @keyframes rocketHover {
+      0%, 100% { transform: translateY(0px) rotate(-6deg); }
+      50% { transform: translateY(-3px) rotate(-2deg); }
+    }
+
 </style>
 <main><section><div id="photo"><img draggable="false"></div><div id="hint">Drag to rotate · Scroll or pinch to zoom<br>Illustration · Sizes, distances & time compressed or enlarged</div><div class=bar><button onclick="zoom(1.2)">＋</button><button onclick="zoom(.83)">−</button><button onclick="paused=!paused;this.textContent=paused?'▶ Play':'Ⅱ Pause'">Ⅱ Pause</button><button onclick="reset()">Reset</button></div></section><aside></aside></main><footer></footer>
-<script src="three.min.js"></script><script src="app.js?v=budugu-visible-2"></script>
+<script src="three.min.js"></script><script src="app.js?v=budugu-logo-3"></script>
 <script>
 (()=>{
-const btn=document.getElementById('openBudugu'),open=document.getElementById('askBudugu'),chat=document.querySelector('iframe[title="Budugu Universe Guide"]')
-if(chat)chat.id='buduguWindow'
-btn.onclick=()=>{
- if(open&&chat){open.click();return}
- alert('Budugu could not load. Open the Antariksh server and refresh with Ctrl+F5.')
-}
-if(chat)new MutationObserver(()=>btn.setAttribute('aria-expanded',String(!chat.hidden))).observe(chat,{attributes:true,attributeFilter:['hidden']})
+ const launch=document.getElementById('askBudugu'),chat=document.querySelector('iframe[title="Budugu Universe Guide"]')
+ if(!launch||!chat)return
+ chat.id='buduguWindow'
+ launch.setAttribute('aria-controls',chat.id)
+ launch.setAttribute('aria-label','Open Budugu chat')
+    const LOGOS = {
+      sun: `
+        <div class="sun-wrap">
+          <svg class="logo-svg sun-spin" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <filter id="solarNoise" x="-10%" y="-10%" width="120%" height="120%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.14" numOctaves="3" seed="11" result="noise" />
+                <feColorMatrix type="matrix" values="
+                  1 0 0 0 0.15
+                  0.65 0 0 0 0.05
+                  0.05 0 0 0 0
+                  0 0 0 0.45 0" in="noise" />
+              </filter>
+              <clipPath id="sunDisk"><circle cx="50" cy="50" r="50" /></clipPath>
+            </defs>
+            <g fill="none" stroke-linecap="round">
+              <path d="M14 26 Q4 12 22 10" stroke="rgba(255,165,0,0.75)" stroke-width="2.6" />
+              <path d="M86 24 Q98 14 88 42" stroke="rgba(255,120,0,0.68)" stroke-width="2.2" />
+              <path d="M24 88 Q42 99 62 90" stroke="rgba(255,190,60,0.62)" stroke-width="2.2" />
+            </g>
+            <g clip-path="url(#sunDisk)">
+              <circle cx="50" cy="50" r="50" filter="url(#solarNoise)" />
+              <circle cx="38" cy="30" r="7" fill="rgba(255,255,220,0.28)" />
+              <circle cx="62" cy="48" r="9" fill="rgba(255,235,130,0.22)" />
+              <circle cx="35" cy="41" r="3.2" fill="rgba(120,22,0,0.52)" />
+              <circle cx="66" cy="63" r="2.6" fill="rgba(115,20,0,0.45)" />
+            </g>
+          </svg>
+        </div>
+      `,
+      saturn: `
+        <div class="saturn-wrap">
+          <svg class="logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="saturnBody" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#f8e3a3" />
+                <stop offset="50%" stop-color="#d9a556" />
+                <stop offset="100%" stop-color="#8c5a24" />
+              </linearGradient>
+              <linearGradient id="saturnRing" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#e9c882" stop-opacity="0.25" />
+                <stop offset="50%" stop-color="#fff0c4" stop-opacity="0.95" />
+                <stop offset="100%" stop-color="#c99346" stop-opacity="0.3" />
+              </linearGradient>
+            </defs>
+            <g transform="rotate(-18 50 50)">
+              <ellipse cx="50" cy="50" rx="44" ry="12" fill="none" stroke="url(#saturnRing)" stroke-width="7" />
+              <circle cx="50" cy="50" r="24" fill="url(#saturnBody)" />
+              <path d="M27 44 Q50 50 73 44" stroke="rgba(130,80,30,0.35)" stroke-width="3" fill="none" />
+              <path d="M28 55 Q50 61 72 55" stroke="rgba(255,240,190,0.3)" stroke-width="3" fill="none" />
+              <path d="M6 50 A44 12 0 0 0 94 50" fill="none" stroke="url(#saturnRing)" stroke-width="7" stroke-linecap="round" />
+            </g>
+          </svg>
+        </div>
+      `,
+      moon: `
+        <div class="moon-wrap">
+          <svg class="logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="moonGrad" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="55%" stop-color="#d7e4ff" />
+                <stop offset="100%" stop-color="#7f96c4" />
+              </radialGradient>
+            </defs>
+            <path d="M62 12 A38 38 0 1 0 88 68 A30 30 0 1 1 62 12 Z" fill="url(#moonGrad)" />
+            <circle cx="34" cy="48" r="5" fill="rgba(110,130,175,0.32)" />
+            <circle cx="48" cy="70" r="4" fill="rgba(110,130,175,0.28)" />
+            <circle cx="28" cy="64" r="2.5" fill="rgba(110,130,175,0.3)" />
+            <circle cx="76" cy="24" r="2.5" fill="#fff7c2" />
+            <circle cx="84" cy="38" r="1.8" fill="#d9e8ff" />
+          </svg>
+        </div>
+      `,
+      blackhole: `
+        <div class="bh-wrap">
+          <svg class="logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="bhRing" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fff2b2" />
+                <stop offset="45%" stop-color="#ff8c1a" />
+                <stop offset="100%" stop-color="#b31b00" />
+              </linearGradient>
+            </defs>
+            <g class="bh-disk">
+              <ellipse cx="50" cy="50" rx="42" ry="15" transform="rotate(-15 50 50)" fill="none" stroke="url(#bhRing)" stroke-width="6" opacity="0.88" />
+              <ellipse cx="50" cy="50" rx="34" ry="11" transform="rotate(15 50 50)" fill="none" stroke="#ffcf70" stroke-width="2.5" opacity="0.65" />
+            </g>
+            <circle cx="50" cy="50" r="22" fill="#040406" stroke="#ffae42" stroke-width="2.5" />
+          </svg>
+        </div>
+      `,
+      rocket: `
+        <div class="rocket-wrap">
+          <svg class="logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="rocketBody" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="100%" stop-color="#b7c9ef" />
+              </linearGradient>
+              <linearGradient id="flameGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#fff07a" />
+                <stop offset="55%" stop-color="#ff7b00" />
+                <stop offset="100%" stop-color="#d62828" />
+              </linearGradient>
+            </defs>
+            <g transform="rotate(35 50 50)">
+              <path d="M42 74 L50 93 L58 74 Z" fill="url(#flameGrad)" />
+              <path d="M36 56 L22 72 L36 68 Z" fill="#ff5e5e" />
+              <path d="M64 56 L78 72 L64 68 Z" fill="#ff5e5e" />
+              <path d="M50 12 C64 26 66 48 64 72 L36 72 C34 48 36 26 50 12 Z" fill="url(#rocketBody)" />
+              <path d="M43 22 C47 16 53 16 57 22 L50 12 Z" fill="#ff5e5e" />
+              <circle cx="50" cy="42" r="9" fill="#3a86ff" stroke="#1d3557" stroke-width="2.5" />
+              <circle cx="47" cy="39" r="3" fill="rgba(255,255,255,0.7)" />
+            </g>
+          </svg>
+        </div>
+      `
+    };
+
+
+ function displayLogo(key){
+  if(!Object.hasOwn(LOGOS,key))key='sun'
+  if(launch.dataset.avatar===key)return
+  launch.dataset.avatar=key
+  launch.innerHTML=LOGOS[key]
+ }
+ function restore(){try{displayLogo(JSON.parse(localStorage.getItem('budugu_preferences_v1')||'{}').logo)}catch{displayLogo('sun')}}
+ restore()
+ window.addEventListener('storage',restore)
+ chat.addEventListener('load',()=>{
+  const doc=chat.contentDocument
+  const avatar=doc?.getElementById('headerAvatar')
+  if(!avatar)return
+  const sync=()=>displayLogo(doc.querySelector('.logo-option.active')?.dataset.logo)
+  new MutationObserver(sync).observe(avatar,{childList:true})
+  sync()
+ })
 })()
 </script></html>
